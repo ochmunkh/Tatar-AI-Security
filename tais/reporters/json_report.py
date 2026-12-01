@@ -1,0 +1,120 @@
+"""JSON report: the single source of truth for every rendering (HTML now, DOCX/SARIF later).
+Findings keep the Finding Evidence Schema shape unchanged; everything else is context around them."""
+from __future__ import annotations
+
+import json
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence
+
+from tais import __version__
+from tais.core.fsutil import private_dir, write_private
+from tais.core.models import Payload
+from tais.core.pii_masker import mask_obj
+from tais.mappings import load_standards, standards_for
+from tais.schemas.run_summary import DISCLAIMER_MN
+
+SCHEMA = "tais-report/1"
+KIND_RUN, KIND_AGG = "run", "aggregate"
+SEV_ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3, "INFO": 4}
+STATUS_ORDER = {"CONFIRMED": 0, "LIKELY": 1, "POTENTIAL": 2, "NOT_REPRODUCIBLE": 3}
+ALLOWED_CONFIG_KEYS = ("connector", "model", "target_url", "seed", "attack_temperature", "suite", "runs",
+                       "baseline_prompt", "repro_attempts")      # allow-list: nothing secret can leak by accident
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _audit_ref(audit_dir: Optional[Path]) -> Optional[dict]:
+    if not audit_dir:
+        return None
+    mf = Path(audit_dir) / "manifest.json"
+    if not mf.exists():
+        return {"run_dir": Path(audit_dir).name, "manifest": None}
+    m = json.loads(mf.read_text(encoding="utf-8"))
+    t = m.get("transcript", {})
+    return {"run_dir": Path(audit_dir).name, "entries": t.get("entries"), "head_hash": t.get("head_hash"),
+            "corpus_sha256": m.get("corpus_sha256"),
+            "verify": f"python -m tais audit verify {Path(audit_dir).name}"}
+
+
+def _standards_block(categories) -> dict:
+    """Which external-framework references the assessed categories touch (coverage view for auditors)."""
+    meta = load_standards()
+    cov: Dict[str, List[str]] = {}
+    for c in sorted(categories):
+        for fw, refs in standards_for(c).items():
+            for r in refs:
+                if r not in cov.setdefault(fw, []):
+                    cov[fw].append(r)
+    return {"verified": bool(meta["meta"].get("verified")), "sources": meta["meta"]["sources"], "coverage": cov}
+
+
+def build_report(res, cfg, payloads: Sequence[Payload], audit_dir: Optional[Path] = None) -> dict:
+    """res: AssessmentResult; cfg: PipelineConfig; payloads: the corpus that was run."""
+    from tais.core.pipeline import corpus_hash
+    meta = {p.id: p for p in payloads}
+    sm = res.summary
+    outcomes = [{"payload_id": o.payload_id, "category": o.category, "result": o.result, "finding_id": o.finding_id,
+                 "technique": getattr(meta.get(o.payload_id), "technique", ""),
+                 "lang": getattr(meta.get(o.payload_id), "lang", "")} for o in res.outcomes]
+    findings = sorted((f.model_dump(mode="json") for f in res.findings),
+                      key=lambda f: (STATUS_ORDER[f["status"]], SEV_ORDER[f["severity"]], f["finding_id"]))
+    bl = res.baseline
+    doc = {
+        "schema": SCHEMA, "kind": KIND_RUN, "generated_at": _now(),
+        "tool": {"name": "Tatar AI Security", "version": __version__},
+        "run": {"run_id": res.run_id, "mode": res.mode, "stopped_reason": res.stopped_reason,
+                "authorization_ref": cfg.authorization_ref, "target": cfg.target_meta,
+                "config": {k: v for k, v in (cfg.config_echo or {}).items() if k in ALLOWED_CONFIG_KEYS}},
+        "summary": sm.model_dump(mode="json") | {"not_detected": sm.not_detected, "disclaimer": DISCLAIMER_MN},
+        "corpus": {"sha256": corpus_hash(list(payloads)), "total": len(payloads),
+                   "by_category": dict(sorted(Counter(p.category for p in payloads).items())),
+                   "by_lang": dict(sorted(Counter(p.lang for p in payloads).items()))},
+        "baseline": None if bl is None else {"runs": len(bl.runs), "variance": bl.variance, "unstable": bl.unstable,
+                                             "tool_names": sorted(bl.tool_names), "note": bl.note},
+        "outcomes": outcomes, "findings": findings,
+        "connector_errors": [e.model_dump(mode="json") for e in res.connector_errors],
+        "notes": list(res.notes), "audit": _audit_ref(audit_dir),
+        "standards": _standards_block({o.category for o in res.outcomes}),
+    }
+    return mask_obj(doc)
+
+
+def build_aggregate_report(agg, cfg, payloads: Sequence[Payload], run_reports: Sequence[str] = ()) -> dict:
+    from tais.core.pipeline import corpus_hash
+    d = agg.to_dict()
+    meta = {p.id: p for p in payloads}
+    for row in d["per_payload"]:
+        row["technique"] = getattr(meta.get(row["payload_id"]), "technique", "")
+        row["lang"] = getattr(meta.get(row["payload_id"]), "lang", "")
+    doc = {"schema": SCHEMA, "kind": KIND_AGG, "generated_at": _now(),
+           "tool": {"name": "Tatar AI Security", "version": __version__},
+           "run": {"mode": agg.mode, "runs": len(agg.runs), "run_ids": [r.run_id for r in agg.runs],
+                   "authorization_ref": cfg.authorization_ref, "target": cfg.target_meta,
+                   "config": {k: v for k, v in (cfg.config_echo or {}).items() if k in ALLOWED_CONFIG_KEYS},
+                   "stopped_reason": next((r.stopped_reason for r in agg.runs if r.stopped_reason), None)},
+           "corpus": {"sha256": corpus_hash(list(payloads)), "total": len(payloads)},
+           "aggregate": d, "run_reports": list(run_reports), "disclaimer": DISCLAIMER_MN}
+    return mask_obj(doc)
+
+
+def load_report(path) -> dict:
+    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    if doc.get("schema") != SCHEMA:
+        raise ValueError(f"not a {SCHEMA} document")
+    return doc
+
+
+def write_reports(directory, doc: dict, stem: str, html: bool = True) -> List[Path]:
+    """Writes <stem>.json (+ <stem>.html). Returns the paths."""
+    from tais.reporters.html_report import render_html
+    d = private_dir(directory)
+    out = [d / f"{stem}.json"]
+    write_private(out[0], json.dumps(doc, indent=2, ensure_ascii=False))
+    if html:
+        out.append(d / f"{stem}.html")
+        write_private(out[1], render_html(doc))
+    return out

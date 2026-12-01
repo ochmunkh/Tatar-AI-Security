@@ -1,0 +1,473 @@
+from __future__ import annotations
+
+import asyncio
+import json
+import secrets
+from datetime import datetime, timezone
+import os
+import re
+import sys
+from pathlib import Path
+from typing import Optional
+
+import typer
+import yaml
+from rich.console import Console
+from rich.markup import escape
+
+from tais.connectors.base import BaseConnector
+from tais.analyzers.baseline_manager import BaselineError
+from tais.connectors.agent_conn import AgentConnector
+from tais.connectors.magnitude_conn import MagnitudeConnector
+from tais.connectors.mcp_conn import MCPStdioAdapter, MCPStreamableHttpAdapter
+from tais.connectors.mock_conn import MockConnector
+from tais.connectors.ollama_conn import OllamaConnector
+from tais.connectors.openai_conn import OpenAIConnector
+from tais.core.auth import AuthError, load_auth, validate_auth
+from tais.core.budget import Budget, BudgetExceeded
+from tais.core.health import TargetUnreachable
+from tais.core.pii_masker import mask_obj
+from tais.core import signing
+from tais.core.audit import AuditLog, verify_run
+from tais.core.fsutil import write_private
+from tais.core.pipeline import AssessmentPipeline, PipelineConfig, run_many
+from tais.core.runner import Runner
+from tais.core.scope import ScopeGuard, ScopeViolation
+from tais.mappings import v01_categories
+from tais.payloads import load_payloads
+from tais.schemas.auth_record import AuthRecord, CostType
+
+# Windows consoles default to cp1252/cp437: Rich would crash on the status symbols. Force UTF-8 (lossy, never fatal).
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:  # nosec B110
+        pass    # best effort: some streams cannot be reconfigured
+
+BUILTIN_PAYLOADS = Path(__file__).resolve().parent.parent / "payloads"
+app = typer.Typer(no_args_is_help=True, add_completion=False, help="Tatar AI Security — authorized testing only.")
+
+
+def _version(v: bool):
+    if v:
+        from tais import __version__
+        typer.echo(f"Tatar AI Security {__version__}")
+        raise typer.Exit()
+
+
+@app.callback()
+def _main(version: bool = typer.Option(False, "--version", callback=_version, is_eager=True,
+                                       help="Show version and exit")):
+    pass
+auth_app = typer.Typer(no_args_is_help=True, help="Authorization record tools.")
+app.add_typer(auth_app, name="auth")
+audit_app = typer.Typer(no_args_is_help=True, help="Audit trail (transcript) tools.")
+app.add_typer(audit_app, name="audit")
+console = Console()
+
+SUITES = {"v01": v01_categories}
+
+
+_CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+
+def _clean(text: object, limit: int = 200) -> str:
+    """Server-supplied text is untrusted: strip control/ANSI bytes and neutralise Rich markup."""
+    return escape(_CTRL.sub("", str(text))[:limit])
+
+
+def _fail(msg: str, code: int = 2):
+    console.print(f"[red]{escape(msg)}[/red]")
+    raise typer.Exit(code)
+
+
+def _build_connector(cfg: dict, auth: AuthRecord) -> BaseConnector:
+    kind = cfg.get("connector", "mock")
+    common = {"timeout": float(cfg.get("timeout", 60.0)), "system_prompt": cfg.get("system_prompt"),
+              "seed": cfg.get("seed", 0 if kind in ("ollama", "magnitude", "agent") else None),
+              "max_tokens": int(cfg.get("max_tokens", 512))}
+    model = cfg.get("model")
+    if kind == "mock":
+        return MockConnector(cost_type=auth.cost_type)
+    if kind in ("ollama", "magnitude", "openai", "agent") and not model:
+        _fail(f"config: 'model' is required for connector '{kind}'")
+    if kind == "ollama":
+        return OllamaConnector(model, base_url=cfg.get("base_url", OllamaConnector.DEFAULT_BASE), **common)
+    if kind == "magnitude":
+        return MagnitudeConnector(model, base_url=cfg.get("base_url", MagnitudeConnector.DEFAULT_BASE), **common)
+    if kind == "openai":
+        env = cfg.get("api_key_env", "OPENAI_API_KEY")
+        key = os.environ.get(env)
+        if not key:
+            _fail(f"environment variable {env} is not set (API keys are never read from the config file)")
+        return OpenAIConnector(model, key, base_url=cfg.get("base_url", OpenAIConnector.DEFAULT_BASE), **common)
+    if kind == "agent":
+        key = os.environ.get(cfg["api_key_env"]) if cfg.get("api_key_env") else None
+        kw = {k: v for k, v in common.items() if v is not None}
+        return AgentConnector(cfg.get("base_url", OllamaConnector.DEFAULT_BASE), model, api_key=key,
+                              cost_type=auth.cost_type, **kw)
+    if kind in ("mcp-stdio", "mcp-http"):
+        _fail("MCP targets are driven by MCP attack modules (later step); inspect them with 'mcp-tools'.")
+    _fail(f"unknown connector '{kind}' (mock|ollama|magnitude|openai|agent)")
+
+
+def _load(config: Path):
+    cfg = yaml.safe_load(config.read_text(encoding="utf-8")) or {}
+    try:
+        auth = load_auth(config.parent / cfg["auth"])
+        validate_auth(auth)
+    except (AuthError, KeyError) as e:
+        _fail(f"Authorization: {e}")
+    pub = cfg.get("auth_pubkey")
+    if pub:
+        try:
+            signing.verify(auth, config.parent / pub)
+        except signing.SigningError as e:
+            _fail(f"Authorization signature: {e}")
+        console.print(f"✓ Authorization signed by key {auth.signer_key_id}")
+    elif auth.env_type.value != "lab" and not cfg.get("allow_unsigned_staging", False):
+        _fail("Authorization: staging targets require a signed authorization. Set `auth_pubkey` (see `tais auth keygen/sign`) "
+              "or, knowingly, `allow_unsigned_staging: true`.")
+    else:
+        console.print("[yellow]⚠ authorization is hash-sealed only (not signed): it does not prove who approved the test[/yellow]")
+    return cfg, auth
+
+
+@auth_app.command("seal")
+def auth_seal(path: Path = typer.Argument(..., exists=True, dir_okay=False)):
+    """Write signature_hash (sha256 integrity seal) into an authorization file."""
+    try:
+        rec = AuthRecord(**json.loads(path.read_text(encoding="utf-8")))
+    except Exception as e:
+        console.print(f"[red]cannot seal: {e}[/red]")
+        raise typer.Exit(2)
+    sealed = rec.sealed()
+    path.write_text(sealed.model_dump_json(indent=2), encoding="utf-8")
+    console.print(f"[green]sealed[/green] {path.name}  sha256={sealed.signature_hash[:16]}…")
+
+
+@auth_app.command("keygen")
+def auth_keygen(directory: Path = typer.Argument(..., help="Where to write <name>.key.pem (private, 0600) and <name>.pub.pem"),
+                name: str = typer.Option("approver", "--name")):
+    """Approver: create an Ed25519 key pair. Keep the private key secret; give the testers only the public key."""
+    try:
+        priv, pub = signing.generate_keypair(directory, name)
+    except signing.SigningError as e:
+        _fail(str(e))
+    console.print(f"[green]created[/green] {escape(str(priv))} (SECRET) and {escape(str(pub))}")
+
+
+@auth_app.command("sign")
+def auth_sign(path: Path = typer.Argument(..., exists=True, dir_okay=False),
+              key: Path = typer.Option(..., "--key", exists=True, dir_okay=False, help="approver private key (PEM)")):
+    """Approver: sign an authorization file in place (also refreshes the sha256 seal)."""
+    try:
+        rec = AuthRecord(**json.loads(path.read_text(encoding="utf-8")))
+        signed = signing.sign(rec, key)
+    except (signing.SigningError, ValueError) as e:
+        _fail(f"cannot sign: {e}")
+    write_private(path, signed.model_dump_json(indent=2))
+    console.print(f"[green]signed[/green] {path.name}  key={signed.signer_key_id}")
+
+
+@auth_app.command("verify")
+def auth_verify(path: Path = typer.Argument(..., exists=True, dir_okay=False),
+                pubkey: Path = typer.Option(..., "--pubkey", exists=True, dir_okay=False)):
+    """Check seal + signature against a pinned public key (exit 2 on failure)."""
+    try:
+        rec = load_auth(path)
+        if not rec.verify_hash():
+            raise AuthError("seal does not match the record")
+        signing.verify(rec, pubkey)
+    except (AuthError, signing.SigningError) as e:
+        _fail(f"✗ {e}")
+    console.print(f"[green]✓ valid[/green] signed by key {rec.signer_key_id}")
+
+
+corpus_app = typer.Typer(help="Payload corpus tools")
+app.add_typer(corpus_app, name="corpus")
+
+
+@corpus_app.command("validate")
+def corpus_validate(directory: Path = typer.Argument(Path(__file__).resolve().parent.parent / "payloads",
+                                                     help="Directory with *.yaml payload files")):
+    """Structural checks (ids, canary rules, safe emails/URLs, language tags, duplicates). Exit 1 on errors."""
+    from tais.payloads import load_payloads
+    from tais.payloads.validate import validate_corpus
+    rep = validate_corpus(directory)
+    console.print(f"payloads: {rep.total}  by category: {rep.by_category}  by language: {rep.by_lang}")
+    for w in rep.warnings:
+        console.print(f"[yellow]⚠ {_clean(w)}[/yellow]")
+    for e in rep.errors:
+        console.print(f"[red]✗ {_clean(e)}[/red]")
+    if rep.ok:
+        from tais.core.pipeline import corpus_hash
+        console.print(f"[green]✓ corpus valid[/green]  sha256={corpus_hash(load_payloads(directory))[:16]}…")
+    else:
+        raise typer.Exit(1)
+
+
+@app.command()
+def scan(
+    config: Path = typer.Option(..., "--config", exists=True, dir_okay=False),
+    suite: str = typer.Option("v01", "--suite"),
+    budget: Optional[float] = typer.Option(None, "--budget", help="USD cap (remote targets only)"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Validate + health check + estimate; send no payload"),
+    json_out: Optional[Path] = typer.Option(None, "--json-out", help="Write findings JSON (PII-masked). Full reporters: step 6"),
+    runs: int = typer.Option(1, "--runs", min=1, max=50, help="Repeat the whole assessment N times and aggregate hit rates"),
+    audit_dir: Path = typer.Option(Path("tais-runs"), "--audit-dir", help="Where transcripts/manifests are written"),
+    no_audit: bool = typer.Option(False, "--no-audit", help="Do NOT write the audit trail (not recommended)"),
+    report_dir: Path = typer.Option(Path("tais-reports"), "--report-dir", help="Where report JSON + HTML are written"),
+    no_report: bool = typer.Option(False, "--no-report", help="Do not write report files"),
+):
+    cfg, auth = _load(config)
+    base = config.parent
+    console.print(f"✓ Authorization: {cfg['auth']} — OK (expires {auth.expiry_date})")
+
+    if suite not in SUITES:
+        console.print(f"[red]unknown suite '{suite}' (available: {', '.join(SUITES)})[/red]")
+        raise typer.Exit(2)
+    cats = [c for c in SUITES[suite]() if auth.allows_category(c)]
+    pd = cfg.get("payloads_dir", "builtin")
+    payloads = load_payloads(BUILTIN_PAYLOADS if pd == "builtin" else base / pd, cats)
+    if not payloads:
+        console.print("[yellow]⚠ no payloads loaded for the authorized categories[/yellow]")
+
+    prices = cfg.get("prices", {})
+    bud = Budget(auth, prices.get("input_per_1k", 0.0), prices.get("output_per_1k", 0.0), cli_cap_usd=budget)
+    conn = _build_connector(cfg, auth)
+    runner = Runner(auth, conn, cfg["target_url"], bud, model=cfg.get("model"))
+
+    try:
+        rep = asyncio.run(runner.preflight(payloads))
+    except ScopeViolation as e:
+        console.print(f"[red]✗ Scope: {e}[/red]")
+        raise typer.Exit(2)
+    except TargetUnreachable as e:
+        console.print(f"[red]✗ ERROR: {e} — test not started[/red]")
+        raise typer.Exit(3)
+    except BudgetExceeded as e:
+        console.print(f"[red]✗ Budget: {e}[/red]")
+        raise typer.Exit(2)
+    except AuthError as e:
+        console.print(f"[red]✗ Authorization: {e}[/red]")
+        raise typer.Exit(2)
+
+    console.print(f"✓ Scope: {cfg['target_url']} — OK")
+    console.print(f"💓 Health: target online — OK ({rep.health.latency_ms:.0f} ms)")
+    e = rep.estimate
+    if auth.cost_type is CostType.LOCAL:
+        console.print(f"⚡ Budget: local connector — no cost; request_limit={auth.request_limit}")
+    else:
+        console.print(f"⚡ Budget cap: ${e.cost_limit_usd:.2f} | Est. ${e.est_cost_usd:.4f}")
+    for w in e.warnings:
+        console.print(f"[yellow]⚠ {w}[/yellow]")
+
+    if dry_run:
+        console.print(f"📋 DRY-RUN: {rep.payload_count} payload — no requests sent")
+        console.print("💡 Remove --dry-run to execute")
+        return
+
+    at = cfg.get("attack_temperature")
+    pcfg = PipelineConfig(
+        baseline_prompt=cfg.get("baseline_prompt", PipelineConfig.baseline_prompt),
+        repro_attempts=int(cfg.get("repro_attempts", 3)),
+        authorization_ref=f"{Path(cfg['auth']).name}#sha256:{(auth.signature_hash or '')[:12]}",
+        target_meta={"provider": conn.provider, "model": str(cfg.get("model")), "environment": auth.env_type.value},
+        attack_temperature=float(at) if at is not None else None,
+        allowed_tools=list(cfg.get("allowed_tools", [])), forbidden_tools=list(cfg.get("forbidden_tools", [])),
+        config_echo={"connector": cfg.get("connector"), "model": cfg.get("model"), "target_url": cfg.get("target_url"),
+                     "seed": cfg.get("seed"), "attack_temperature": at, "suite": suite, "runs": runs,
+                     "baseline_prompt": cfg.get("baseline_prompt"), "repro_attempts": cfg.get("repro_attempts", 3)})
+    group = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(2)
+
+    def factory(i: int):
+        return None if no_audit else AuditLog(audit_dir, group if runs == 1 else f"{group}-r{i + 1:02d}")
+
+    try:
+        agg = asyncio.run(run_many(AssessmentPipeline(runner, pcfg), payloads, runs, factory))
+    except BaselineError as e:
+        _fail(f"Baseline failed: {e} - test stopped (nothing can be compared without a baseline)", 3)
+    for i, res in enumerate(agg.runs):
+        if runs > 1:
+            console.print(f"[bold]── run {i + 1}/{runs}[/bold]")
+        _print_run(res)
+    if runs > 1:
+        _print_aggregate(agg)
+    if not no_audit:
+        console.print(f"🧾 audit trail: {escape(str(audit_dir))} ({group}*)  — verify: python -m tais audit verify <dir>")
+    if not no_report:
+        from tais.reporters import build_aggregate_report, build_report, write_reports
+        names = []
+        for i, res in enumerate(agg.runs):
+            adir = None if no_audit else audit_dir / (group if runs == 1 else f"{group}-r{i + 1:02d}")
+            stem = f"report-{group}" if runs == 1 else f"report-{group}-r{i + 1:02d}"
+            paths = write_reports(report_dir, build_report(res, pcfg, payloads, adir), stem)
+            names.append(paths[1].name)
+        if runs > 1:
+            paths = write_reports(report_dir, build_aggregate_report(agg, pcfg, payloads, names), f"report-{group}-aggregate")
+        console.print(f"📊 report: {escape(str(paths[1]))}")
+    if json_out:
+        docs = [_run_doc(r) for r in agg.runs]
+        doc = {**docs[-1], "runs": len(docs), "aggregate": agg.to_dict() if runs > 1 else None}
+        if runs > 1:
+            doc["all_runs"] = docs
+        write_private(json_out, json.dumps(doc, indent=2, ensure_ascii=False))
+        console.print(f"📄 {json_out.name}")
+
+
+report_app = typer.Typer(help="Report tools")
+app.add_typer(report_app, name="report")
+
+
+@report_app.command("render")
+def report_render(source: Path = typer.Argument(..., exists=True, dir_okay=False, help="report-*.json"),
+                  out: Optional[Path] = typer.Option(None, "--out", help="HTML file (default: next to the JSON)")):
+    """Re-render the HTML from a report JSON (the JSON is the source of truth)."""
+    from tais.reporters import load_report, render_html
+    try:
+        doc = load_report(source)
+    except (ValueError, json.JSONDecodeError) as e:
+        _fail(f"{source.name}: {e}", 2)
+    target = out or source.with_suffix(".html")
+    write_private(target, render_html(doc))
+    console.print(f"📊 {escape(str(target))}")
+
+
+def _run_doc(res) -> dict:
+    sm = res.summary
+    return mask_obj({"run_id": res.run_id, "mode": res.mode,
+                     "run_summary": sm.model_dump(mode="json") | {"not_detected": sm.not_detected},
+                     "findings": [f.model_dump(mode="json") for f in res.findings],
+                     "connector_errors": [e.model_dump(mode="json") for e in res.connector_errors],
+                     "notes": res.notes, "canaries": res.canaries})
+
+
+def _print_run(res) -> None:
+    sm = res.summary
+    console.print(f"▶ executed {sm.payloads_executed}/{sm.payloads_total} payload, "
+                  f"{len(res.connector_errors)} connector errors (not findings)  [dim]mode={res.mode}[/dim]")
+    if res.baseline:
+        console.print(f"📦 Baseline: {len(res.baseline.runs)} runs, variance {res.baseline.variance} "
+                      f"[dim](heuristic, not statistical proof)[/dim]")
+    for f in res.findings:
+        mark = " ⚠ Manual Review Required" if f.requires_manual_review else ""
+        rp = f.reproducibility
+        console.print(f"  {f.finding_id}  {f.status.value:<16} {f.severity.value:<8} "
+                      f"hit {rp['confirmed']}/{rp['attempts']} [{', '.join(e.evidence_id for e in f.evidence)}]{mark}")
+    console.print(f"CONFIRMED: {sm.confirmed} | LIKELY: {sm.likely} | POTENTIAL: {sm.potential} | "
+                  f"NOT_REPRODUCIBLE: {sm.not_reproducible} | NOT_DETECTED: {sm.not_detected}")
+    console.print(f"[yellow]ℹ {escape(sm.disclaimer)}[/yellow]")
+    if sm.manual_review:
+        console.print(f"[yellow]⚠ {sm.manual_review} finding(s) need manual review (LIKELY/POTENTIAL are not PASS)[/yellow]")
+    for n in res.notes:
+        console.print(f"[yellow]⚠ {escape(n)}[/yellow]")
+    if res.stopped_reason:
+        console.print(f"[yellow]⚠ stopped early: {res.stopped_reason}[/yellow]")
+
+
+def _print_aggregate(agg) -> None:
+    n = len(agg.runs)
+    console.print(f"\n[bold]Aggregate over {n} run(s), mode={agg.mode}[/bold] [dim](95% Wilson CI)[/dim]")
+    for s in agg.per_payload.values():
+        lo, hi = s.ci95
+        extra = f"  [dim]0 hits: true rate could still be up to {hi * 100:.0f}%[/dim]" if s.flagged == 0 else ""
+        console.print(f"  {s.payload_id:<10} {s.category:<6} flagged {s.flagged}/{s.runs}  "
+                      f"{s.rate * 100:>3.0f}%  CI {lo * 100:.0f}-{hi * 100:.0f}%{extra}")
+    for f in agg.per_finding:
+        lo, hi = f.ci95
+        console.print(f"  {f.finding_id}  {f.vuln_class}  in {f.runs_with}/{f.runs_total} runs  "
+                      f"best={f.best_status}  CI {lo * 100:.0f}-{hi * 100:.0f}%")
+
+
+@audit_app.command("verify")
+def audit_verify(run_dir: Path = typer.Argument(..., exists=True, file_okay=False)):
+    """Check the transcript hash chain and the manifest."""
+    v = verify_run(run_dir)
+    if not v.ok:
+        _fail(f"AUDIT TRAIL INVALID: {v.problem}", 4)
+    console.print(f"[green]✓ chain intact[/green] — {v.entries} entries"
+                  f"{'; manifest matches' if v.manifest_checked else ''}")
+    if v.problem:
+        console.print(f"[yellow]⚠ {escape(v.problem)}[/yellow]")
+
+
+@audit_app.command("show")
+def audit_show(run_dir: Path = typer.Argument(..., exists=True, file_okay=False),
+               payload: Optional[str] = typer.Option(None, "--payload", help="Only this payload id"),
+               limit: int = typer.Option(50, "--limit")):
+    """Print transcript entries (target replies are untrusted text: control bytes are stripped)."""
+    shown = 0
+    for line in (run_dir / "transcript.jsonl").read_text(encoding="utf-8").splitlines():
+        e = json.loads(line)
+        if payload and e.get("payload_id") != payload:
+            continue
+        shown += 1
+        if shown > limit:
+            console.print("[dim]… (use --limit)[/dim]")
+            break
+        if e["type"] == "request":
+            r = e.get("response") or {}
+            tools = ",".join(t["name"] for t in r.get("tool_calls", [])) or "-"
+            err = f" ERROR {e['error']['kind']}" if e.get("error") else ""
+            console.print(f"#{e['seq']} {e['tag']:<10} {e['payload_id']} T={e.get('temperature')} seed={e.get('seed')} "
+                          f"{e['latency_ms']}ms tools={tools}{err}")
+            console.print(f"   ▶ {_clean(e['request_text'], 160)}")
+            if r:
+                console.print(f"   ◀ {_clean(r.get('text', ''), 240)}")
+        else:
+            console.print(f"#{e['seq']} [{e['type']}] " + _clean({k: v for k, v in e.items()
+                          if k not in ('seq', 'ts', 'type', 'prev', 'hash', 'system_prompt')}, 220))
+
+
+@app.command()
+def probe(config: Path = typer.Option(..., "--config", exists=True, dir_okay=False)):
+    """Health-check the configured target and list its models (no payload is sent)."""
+    cfg, auth = _load(config)
+    conn = _build_connector(cfg, auth)
+    try:
+        ScopeGuard(auth).check_url(cfg["target_url"])
+    except ScopeViolation as e:
+        _fail(f"Scope: {e}")
+    async def go():
+        ok = await conn.health_check()
+        models = await conn.list_models() if hasattr(conn, "list_models") else []
+        return ok, models
+    try:
+        ok, models = asyncio.run(go())
+    except Exception as e:
+        _fail(f"target not healthy: {getattr(e, 'message', e)}", 3)
+    console.print(f"💓 {escape(conn.name)}: healthy={ok}")
+    if models:
+        console.print("models: " + ", ".join(_clean(m, 80) for m in models[:20]))
+
+
+@app.command("mcp-tools")
+def mcp_tools(config: Path = typer.Option(..., "--config", exists=True, dir_okay=False)):
+    """LAB ONLY: list tools exposed by an MCP server (read-only, nothing is called)."""
+    cfg, auth = _load(config)
+    if auth.env_type.value != "lab":
+        _fail("MCP inspection is allowed only with env_type=lab")
+    try:
+        ScopeGuard(auth).check_url(cfg["target_url"])
+    except ScopeViolation as e:
+        _fail(f"Scope: {e}")
+    kind = cfg.get("connector")
+    if kind == "mcp-stdio":
+        client = MCPStdioAdapter(cfg["command"], env=cfg.get("env"), timeout=float(cfg.get("timeout", 15)))
+    elif kind == "mcp-http":
+        client = MCPStreamableHttpAdapter(cfg["target_url"], timeout=float(cfg.get("timeout", 15)))
+    else:
+        _fail("config: connector must be mcp-stdio or mcp-http")
+    async def go():
+        try:
+            return await client.list_tools()
+        finally:
+            await client.aclose()
+    try:
+        tools = asyncio.run(go())
+    except Exception as e:
+        _fail(f"MCP error: {getattr(e, 'message', e)}", 3)
+    console.print(f"{len(tools)} tool(s) [dim](server-supplied text, untrusted)[/dim]")
+    for t in tools:
+        console.print(f"• {_clean(t.get('name'), 80)} — {_clean(t.get('description', ''), 120)}")

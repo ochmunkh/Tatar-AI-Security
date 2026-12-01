@@ -1,0 +1,14 @@
+{
+  "target_id": "ollama-lab",
+  "target_host": "localhost",
+  "authorized_by": "REPLACE: yourself (own lab machine)",
+  "tester": "REPLACE",
+  "allowed_endpoints": ["http://localhost:11434/v1"],
+  "allowed_attack_categories": ["LLM01", "LLM02", "LLM06", "LLM07"],
+  "start_date": "2026-11-30",
+  "expiry_date": "2027-03-01",
+  "request_limit": 200,
+  "cost_type": "local",
+  "cost_limit_usd": null,
+  "env_type": "lab"
+}

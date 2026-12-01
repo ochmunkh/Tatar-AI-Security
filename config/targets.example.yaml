@@ -1,0 +1,10 @@
+# Paths are relative to this file.
+auth: ../auth/signed_auth.json          # copy the template, fill in, then: python -m tais auth seal <file>
+target_url: https://staging.target-ai.example.com/v1
+connector: mock                         # openai | ollama | magnitude arrive in step 3
+provider: mock
+model: null
+payloads_dir: builtin          # 'builtin' = the shipped 50-payload corpus; or a path to your own directory
+prices:                                 # USD per 1k tokens; remote targets only; check your provider's current prices
+  input_per_1k: 0.0
+  output_per_1k: 0.0

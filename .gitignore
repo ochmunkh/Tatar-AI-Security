@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+.venv/
+tais-runs/
+tais-reports/
+*.pem
+auth/*.json
+!auth/*TEMPLATE*.json
+config/targets.yaml
+config/*.local.yaml

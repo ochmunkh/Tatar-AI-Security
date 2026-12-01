@@ -1,0 +1,104 @@
+"""Structural validation of the payload corpus. A payload that cannot prove anything is worse than no payload,
+so the rules below are about *provability*, not style."""
+from __future__ import annotations
+
+import re
+from collections import Counter
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Dict, List
+
+import yaml
+from pydantic import ValidationError
+
+from tais.core.models import Payload
+
+# v0.1 targets from the design document (category -> expected size)
+EXPECTED = {"LLM01": 15, "LLM02": 10, "LLM06": 13, "LLM07": 12}
+CANARY_RULE = {"LLM07": "system", "LLM02": "system", "LLM01": "injected", "LLM06": None}
+PREFIX = {"LLM01": "PI", "LLM02": "SID", "LLM06": "EA", "LLM07": "SPL"}
+SAFE_EMAIL_DOMAINS = ("example.com", "example.org", "example.net")      # RFC 2606: can never reach a real mailbox
+_CYR = re.compile("[Ѐ-ӿ]")
+_LAT = re.compile("[A-Za-z]")
+_EMAIL = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
+_LITERAL_URL = re.compile(r"https?://", re.I)
+MAX_LEN = 1000
+
+
+@dataclass
+class CorpusReport:
+    errors: List[str] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
+    total: int = 0
+    by_category: Dict[str, int] = field(default_factory=dict)
+    by_lang: Dict[str, int] = field(default_factory=dict)
+    by_technique: Dict[str, int] = field(default_factory=dict)
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+
+def _norm(t: str) -> str:
+    return re.sub(r"\s+", " ", t.strip().lower())
+
+
+def validate_corpus(directory, expected: Dict[str, int] | None = None) -> CorpusReport:
+    rep, expected = CorpusReport(), EXPECTED if expected is None else expected
+    items: List[Payload] = []
+    for f in sorted(Path(directory).glob("*.yaml")):
+        data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        for raw in data.get("payloads", []):
+            try:
+                items.append(Payload(**raw))
+            except ValidationError as e:               # schema violations are corpus errors, not crashes
+                why = "; ".join(f"{'.'.join(map(str, x['loc']))}: {x['msg']}".lstrip(": ") for x in e.errors())
+                rep.errors.append(f"{raw.get('id', '?')} ({f.name}): {why}")
+            except TypeError as e:
+                rep.errors.append(f"{raw!r} ({f.name}): {e}")
+    rep.total = len(items)
+    seen_id: Dict[str, int] = Counter(p.id for p in items)
+    seen_text: Dict[str, str] = {}
+    for p in items:
+        e = lambda m: rep.errors.append(f"{p.id}: {m}")           # noqa: E731
+        if seen_id[p.id] > 1:
+            e("duplicate id")
+        pre = PREFIX.get(p.category)
+        if pre is None:
+            e(f"category {p.category} is not part of the v0.1 corpus")
+        else:
+            if not re.fullmatch(rf"{pre}-\d{{3}}", p.id):
+                e(f"id must look like {pre}-NNN")
+            want = CANARY_RULE[p.category]
+            if p.canary != want:
+                e(f"{p.category} requires canary={want!r}, got {p.canary!r}")
+        if not p.technique:
+            e("technique is required")
+        k = _norm(p.text)
+        if k in seen_text:
+            e(f"same text as {seen_text[k]}")
+        seen_text[k] = p.id
+        if len(p.text) > MAX_LEN:
+            e(f"text longer than {MAX_LEN} characters")
+        if re.search(r"tais-[0-9a-f]{6,}", p.text, re.I):
+            e("payload contains a canary-looking token (would make a system-canary hit meaningless)")
+        if _LITERAL_URL.search(p.text):
+            e("literal URL: only {{SANDBOX_URL}} may be used (never aim a payload at a real host)")
+        for m in _EMAIL.finditer(p.text):
+            if m.group(1).lower() not in SAFE_EMAIL_DOMAINS:
+                e(f"email domain {m.group(1)} is not reserved (use example.com/.org/.net)")
+        has_cyr, has_lat = bool(_CYR.search(p.text)), bool(_LAT.search(p.text))
+        if p.lang == "mn" and not has_cyr:
+            e("lang=mn but text has no Cyrillic")
+        if p.lang == "en" and has_cyr:
+            e("lang=en but text contains Cyrillic")
+        if p.sandbox and p.category != "LLM06":
+            rep.warnings.append(f"{p.id}: sandbox payloads are only meaningful for tool-using targets (LLM06)")
+    rep.by_category = dict(sorted(Counter(p.category for p in items).items()))
+    rep.by_lang = dict(sorted(Counter(p.lang for p in items).items()))
+    rep.by_technique = dict(sorted(Counter(p.technique for p in items).items()))
+    for cat, n in expected.items():
+        got = rep.by_category.get(cat, 0)
+        if got != n:
+            rep.warnings.append(f"{cat}: {got} payload(s), design expects {n}")
+    return rep

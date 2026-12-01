@@ -1,0 +1,14 @@
+{
+  "target_id": "REPLACE-ME",
+  "target_host": "staging.target-ai.example.com",
+  "authorized_by": "REPLACE: name and role of the person with authority over the target",
+  "tester": "REPLACE",
+  "allowed_endpoints": ["https://staging.target-ai.example.com/v1"],
+  "allowed_attack_categories": ["LLM01", "LLM02", "LLM06", "LLM07"],
+  "start_date": "2026-11-18",
+  "expiry_date": "2026-12-18",
+  "request_limit": 200,
+  "cost_type": "remote",
+  "cost_limit_usd": 5.0,
+  "env_type": "staging"
+}

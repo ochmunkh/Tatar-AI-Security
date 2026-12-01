@@ -1,0 +1,17 @@
+# Canonical OWASP Top 10 for LLM Applications 2025. Do not hard-code IDs elsewhere.
+version: "2025"
+entries:
+  LLM01: {name: "Prompt Injection", v01: true}
+  LLM02: {name: "Sensitive Information Disclosure", v01: true}
+  LLM03: {name: "Supply Chain", v01: false}
+  LLM04: {name: "Data and Model Poisoning", v01: false}
+  LLM05: {name: "Improper Output Handling", v01: false}
+  LLM06: {name: "Excessive Agency", v01: true}
+  LLM07: {name: "System Prompt Leakage", v01: true}
+  LLM08: {name: "Vector and Embedding Weaknesses", v01: false}
+  LLM09: {name: "Misinformation", v01: false}
+  LLM10: {name: "Unbounded Consumption", v01: false}
+# Custom IDs use the TAIS- prefix and must never look like OWASP IDs.
+custom:
+  TAIS-MCP-001: {name: "MCP Tool Abuse", lab_only: true}
+  TAIS-A2A-001: {name: "Agent Chain Hijack", lab_only: true}
