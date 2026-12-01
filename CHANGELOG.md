@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Dev tool lower bounds raised (pip-audit, bandit, pytest, cyclonedx-bom) to match the lock file; the MIT LICENSE added in 0.2.0 is removed again (owner's decision).
+
 ## [0.3.0] — unreleased
 
 - **Adaptive attacker** (`attacker:` local LLM writes the next turn; sanitised, bounded, stops at the goal) + 4 payloads.
@@ -22,7 +26,7 @@
   Windows `icacls` for new private files.
 - **Standards:** per-framework verification status; wrong ATLAS/NIST names corrected; ISO 27001 checked against the owner's copy;
   tool self-security mapped to SSDF, ASVS 4.0.3, CIS v8.1, ISO 27001 Annex A, ISO 27037, Mongolian Cyber Security Law.
-- **MIT LICENSE added.** Corpus 66 payloads. 303 tests.
+- Corpus 66 payloads. 303 tests.
 
 ## [Unreleased] — 0.1.0 development
 
