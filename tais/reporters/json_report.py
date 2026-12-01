@@ -12,7 +12,7 @@ from tais import __version__
 from tais.core.fsutil import private_dir, write_private
 from tais.core.models import Payload
 from tais.core.pii_masker import mask_obj
-from tais.mappings import load_standards, standards_for
+from tais.mappings import framework_verification, unverified_frameworks, load_standards, standards_for
 from tais.schemas.run_summary import DISCLAIMER_MN
 
 SCHEMA = "tais-report/1"
@@ -20,7 +20,7 @@ KIND_RUN, KIND_AGG = "run", "aggregate"
 SEV_ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3, "INFO": 4}
 STATUS_ORDER = {"CONFIRMED": 0, "LIKELY": 1, "POTENTIAL": 2, "NOT_REPRODUCIBLE": 3}
 ALLOWED_CONFIG_KEYS = ("connector", "model", "target_url", "seed", "attack_temperature", "suite", "runs",
-                       "baseline_prompt", "repro_attempts")      # allow-list: nothing secret can leak by accident
+                       "baseline_prompt", "repro_attempts", "mode", "judge_model")      # allow-list: nothing secret can leak by accident
 
 
 def _now() -> str:
@@ -49,7 +49,10 @@ def _standards_block(categories) -> dict:
             for r in refs:
                 if r not in cov.setdefault(fw, []):
                     cov[fw].append(r)
-    return {"verified": bool(meta["meta"].get("verified")), "sources": meta["meta"]["sources"], "coverage": cov}
+    return {"verified": not unverified_frameworks(), "unverified_frameworks": unverified_frameworks(),
+            "verification": {fw: {k: v for k, v in framework_verification().get(fw, {"status": "unverified"}).items()
+                                 if k in ("status", "checked")} for fw in meta["meta"]["sources"]},
+            "sources": meta["meta"]["sources"], "coverage": cov}
 
 
 def build_report(res, cfg, payloads: Sequence[Payload], audit_dir: Optional[Path] = None) -> dict:

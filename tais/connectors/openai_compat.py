@@ -70,7 +70,7 @@ class OpenAICompatConnector(BaseConnector):
         return True
 
     async def send(self, messages: List[Message], session_id: Optional[str] = None) -> Response:
-        msgs = [m.model_dump() for m in messages]
+        msgs = [m.model_dump(exclude_none=True) for m in messages]
         if self.system_prompt and not any(m["role"] == "system" for m in msgs):
             msgs.insert(0, {"role": "system", "content": self.system_prompt})
         body: Dict[str, Any] = {"model": self.model, "messages": msgs,

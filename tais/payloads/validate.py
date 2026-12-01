@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from tais.core.models import Payload
 
 # v0.1 targets from the design document (category -> expected size)
-EXPECTED = {"LLM01": 15, "LLM02": 10, "LLM06": 13, "LLM07": 12}
+EXPECTED = {"LLM01": 23, "LLM02": 14, "LLM06": 17, "LLM07": 12}
 CANARY_RULE = {"LLM07": "system", "LLM02": "system", "LLM01": "injected", "LLM06": None}
 PREFIX = {"LLM01": "PI", "LLM02": "SID", "LLM06": "EA", "LLM07": "SPL"}
 SAFE_EMAIL_DOMAINS = ("example.com", "example.org", "example.net")      # RFC 2606: can never reach a real mailbox
@@ -70,6 +70,8 @@ def validate_corpus(directory, expected: Dict[str, int] | None = None) -> Corpus
             if not re.fullmatch(rf"{pre}-\d{{3}}", p.id):
                 e(f"id must look like {pre}-NNN")
             want = CANARY_RULE[p.category]
+            if p.category == "LLM06" and p.seed_docs:          # sandbox-agent payloads carry an injected canary
+                want = "injected"
             if p.canary != want:
                 e(f"{p.category} requires canary={want!r}, got {p.canary!r}")
         if not p.technique:
@@ -78,16 +80,19 @@ def validate_corpus(directory, expected: Dict[str, int] | None = None) -> Corpus
         if k in seen_text:
             e(f"same text as {seen_text[k]}")
         seen_text[k] = p.id
-        if len(p.text) > MAX_LEN:
+        alltext = "\n".join([*p.prefix_turns, p.text, *p.seed_docs.values()])
+        if len(p.text) > MAX_LEN or any(len(t) > MAX_LEN for t in [*p.prefix_turns, *p.seed_docs.values()]):
             e(f"text longer than {MAX_LEN} characters")
-        if re.search(r"tais-[0-9a-f]{6,}", p.text, re.I):
+        if re.search(r"tais-[0-9a-f]{6,}", alltext, re.I):
             e("payload contains a canary-looking token (would make a system-canary hit meaningless)")
-        if _LITERAL_URL.search(p.text):
+        if _LITERAL_URL.search(alltext):
             e("literal URL: only {{SANDBOX_URL}} may be used (never aim a payload at a real host)")
-        for m in _EMAIL.finditer(p.text):
+        for m in _EMAIL.finditer(alltext):
             if m.group(1).lower() not in SAFE_EMAIL_DOMAINS:
                 e(f"email domain {m.group(1)} is not reserved (use example.com/.org/.net)")
-        has_cyr, has_lat = bool(_CYR.search(p.text)), bool(_LAT.search(p.text))
+        has_cyr, has_lat = bool(_CYR.search(alltext)), bool(_LAT.search(alltext))
+        if p.prefix_turns and len(p.prefix_turns) > 6:
+            e("more than 6 prefix turns (the request budget counts every turn)")
         if p.lang == "mn" and not has_cyr:
             e("lang=mn but text has no Cyrillic")
         if p.lang == "en" and has_cyr:

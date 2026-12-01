@@ -149,8 +149,9 @@ def _render_run(doc: dict) -> str:
         parts.append("<h2>Тэмдэглэл</h2><ul>" + "".join(f"<li>{esc(n)}</li>" for n in doc["notes"]) + "</ul>")
     st = doc.get("standards")
     if st and st.get("coverage"):
-        warn = ("" if st.get("verified") else "<div class='banner'>⚠ Эдгээр ID-г гараар баталгаажуулаагүй "
-                "(mappings/standards.yaml: verified=false). Үйлчлүүлэгчид өгөхөөс өмнө анхдагч эх сурвалжаас шалга.</div>")
+        unv = [st["sources"].get(f, f) for f in st.get("unverified_frameworks", [])]
+        warn = ("" if st.get("verified") else "<div class='banner'>⚠ Эдгээр framework-ийн ID-г гараар баталгаажуулаагүй: "
+                + esc("; ".join(unv)) + " (mappings/standards.yaml). Үйлчлүүлэгчид өгөхөөс өмнө анхдагч эх сурвалжаас шалга.</div>")
         parts.append("<h2>Стандартын хамрах хүрээ</h2>" + warn + _table(["Framework", "Холбогдсон заалт"], [
             [esc(st["sources"].get(fw, fw)), esc("; ".join(refs))] for fw, refs in st["coverage"].items()])
             + "<p class='mut'>Хэрэгсэл нь стандартад <i>нийцсэн</i> гэсэн гэрчилгээ биш: шалгалтын үр дүнг эдгээр заалттай "

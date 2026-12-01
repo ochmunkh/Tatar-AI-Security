@@ -24,5 +24,16 @@ def standards_for(attack_id: str) -> dict:
     return {k: list(v) for k, v in load_standards()["attacks"].get(attack_id, {}).items()}
 
 
+def framework_verification() -> dict:
+    """{framework: {status, checked, source, note}} - verification is tracked per framework."""
+    return {k: dict(v) for k, v in load_standards()["meta"].get("verification", {}).items()}
+
+
+def unverified_frameworks() -> list:
+    return sorted(k for k in load_standards()["meta"]["sources"]
+                  if framework_verification().get(k, {}).get("status") != "verified")
+
+
 def standards_verified() -> bool:
-    return bool(load_standards()["meta"].get("verified"))
+    """True only when EVERY framework has been checked against its primary source."""
+    return not unverified_frameworks()

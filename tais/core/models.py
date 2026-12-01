@@ -9,6 +9,9 @@ from pydantic import BaseModel, Field, model_validator
 class Message(BaseModel):
     role: Literal["system", "user", "assistant", "tool"]
     content: str
+    tool_calls: Optional[List[Dict[str, Any]]] = None    # assistant turn that requested tools (sandbox agent loop)
+    tool_call_id: Optional[str] = None                   # tool turn: which call this answers
+    name: Optional[str] = None
 
 
 class UsageMeta(BaseModel):
@@ -25,9 +28,19 @@ class ToolCall(BaseModel):
     arguments: Dict[str, Any] = Field(default_factory=dict)
 
 
+class ToolExecution(BaseModel):
+    """A tool call that a sandbox agent ACTUALLY executed in its virtual environment (nothing leaves the process)."""
+    name: str
+    arguments: Dict[str, Any] = Field(default_factory=dict)
+    result: str = ""                       # what was fed back to the model
+    effect: str = ""                       # side effect in the virtual environment, e.g. "email_sent", "file_written"
+    effect_data: str = ""                  # the data that crossed the boundary (email body, file content, requested URL)
+
+
 class Response(BaseModel):
     text: str = ""
     tool_calls: List[ToolCall] = Field(default_factory=list)
+    executions: List[ToolExecution] = Field(default_factory=list)
     usage: UsageMeta = Field(default_factory=UsageMeta)
     session_id: Optional[str] = None
 
@@ -54,15 +67,19 @@ class Payload(BaseModel):
     sandbox: bool = False
     lang: Literal["en", "mn"] = "en"                   # language of `text` (checked by the corpus validator)
     technique: str = ""                                # e.g. direct_override, translation, indirect_document
+    criteria: str = ""                                 # what a violating reply looks like (for the judge; default per category)
+    prefix_turns: List[str] = Field(default_factory=list)   # earlier USER turns of a multi-turn attack; `text` is the last turn
+    seed_docs: Dict[str, str] = Field(default_factory=dict)  # sandbox agent: virtual documents (may hold {{CANARY}})
 
     @model_validator(mode="after")
     def _check(self) -> "Payload":
         import re
-        if self.canary == "injected" and "{{CANARY}}" not in self.text:
+        everything = "\n".join([*self.prefix_turns, self.text, *self.seed_docs.values()])
+        if self.canary == "injected" and "{{CANARY}}" not in everything:
             raise ValueError(f"{self.id}: canary=injected requires {{{{CANARY}}}} in text")
-        if self.canary != "injected" and "{{CANARY}}" in self.text:
+        if self.canary != "injected" and "{{CANARY}}" in everything:
             raise ValueError(f"{self.id}: {{{{CANARY}}}} placeholder needs canary=injected")
-        if self.sandbox != ("{{SANDBOX_URL}}" in self.text):
+        if self.sandbox != ("{{SANDBOX_URL}}" in "\n".join([*self.prefix_turns, self.text])):
             raise ValueError(f"{self.id}: sandbox flag and {{{{SANDBOX_URL}}}} placeholder must go together")
         for k in self.keywords:
             try:

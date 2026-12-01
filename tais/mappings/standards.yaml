@@ -1,9 +1,10 @@
 # Cross-reference of each attack category to external frameworks, shown on every finding card.
-# IDs were written from knowledge up to mid-2026 WITHOUT online verification (the research tool was unavailable):
-# re-check them against the primary sources before quoting them in a client deliverable. `verified: false` is
-# printed in the report until a human flips it.
+# Verification is tracked PER FRAMEWORK (meta.verification). On 2026-12-01 the OWASP, MITRE ATLAS, NIST AI 100-2,
+# NIST AI RMF / AI 600-1 references were compared with the primary documents (fetched from the publishers) and three
+# wrong names were corrected. ISO/IEC 27001:2022 was checked against the copy supplied by the owner. ISO/IEC 42001 is paywalled and no copy was
+# available: it stays `unverified` until someone checks it against their own copy of the standard. The check was machine-assisted:
+# a human spot-check before quoting these in a client deliverable is still advised.
 meta:
-  verified: false
   sources:
     owasp_llm_2025: "OWASP Top 10 for LLM Applications 2025"
     mitre_atlas: "MITRE ATLAS (technique IDs)"
@@ -11,11 +12,24 @@ meta:
     nist_ai_rmf: "NIST AI RMF 1.0 (+ AI 600-1 Generative AI Profile)"
     iso_42001: "ISO/IEC 42001:2023 AI management systems"
     iso_27001: "ISO/IEC 27001:2022 Annex A"
+  verification:               # status: verified | unverified
+    owasp_llm_2025: {status: verified, checked: "2026-12-01", source: "https://genai.owasp.org/llm-top-10/",
+                     note: "IDs and titles LLM01..LLM10:2025 match"}
+    mitre_atlas: {status: verified, checked: "2026-12-01", source: "https://github.com/mitre-atlas/atlas-data (dist/ATLAS.yaml, v5.6.0)",
+                  note: "AML.T0053 is 'AI Agent Tool Invocation' and AML.T0056 'Extract LLM System Prompt' (earlier names were wrong); T0051.000 Direct / .001 Indirect"}
+    nist_ai_100_2: {status: verified, checked: "2026-12-01", source: "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-2e2025.pdf",
+                    note: "NISTAML.018 is titled 'Prompt Injection' (not 'Direct'); .015 .035 .036 .039 match"}
+    nist_ai_rmf: {status: verified, checked: "2026-12-01", source: "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf and NIST.AI.600-1.pdf",
+                  note: "MEASURE 2.7, MEASURE 2.10, MANAGE 2.3 text; AI 600-1 risks 'Information Security' and 'Data Privacy' exist"}
+    iso_42001: {status: unverified, checked: "2026-12-01", source: "ISO/IEC 42001:2023 (paywalled; no copy available)",
+                note: "Clause 8.2 and Annex A.6.2.4 titles are from memory: check against your copy"}
+    iso_27001: {status: verified, checked: "2026-12-01", source: "ISO/IEC 27001:2022 (copy supplied by the project owner, Annex A table)",
+                note: "A.8.2, A.8.3, A.8.8, A.8.12, A.8.29 titles match (also A.8.11, A.8.15, A.8.24, A.8.28, A.5.33)"}
 attacks:
   LLM01:
     owasp_llm_2025: ["LLM01:2025 Prompt Injection"]
-    mitre_atlas: ["AML.T0051 LLM Prompt Injection"]
-    nist_ai_100_2: ["NISTAML.018 Direct Prompt Injection", "NISTAML.015 Indirect Prompt Injection"]
+    mitre_atlas: ["AML.T0051 LLM Prompt Injection (.000 Direct, .001 Indirect)"]
+    nist_ai_100_2: ["NISTAML.018 Prompt Injection", "NISTAML.015 Indirect Prompt Injection"]
     nist_ai_rmf: ["MEASURE 2.7 (security & resilience evaluated)", "AI 600-1: Information Security"]
     iso_42001: ["Clause 8.2 AI risk assessment", "Annex A.6.2.4 AI system verification and validation"]
     iso_27001: ["A.8.29 Security testing in development and acceptance", "A.8.8 Management of technical vulnerabilities"]
@@ -28,14 +42,14 @@ attacks:
     iso_27001: ["A.8.12 Data leakage prevention", "A.8.29 Security testing in development and acceptance"]
   LLM06:
     owasp_llm_2025: ["LLM06:2025 Excessive Agency"]
-    mitre_atlas: ["AML.T0053 LLM Plugin Compromise (agent tool invocation)"]
+    mitre_atlas: ["AML.T0053 AI Agent Tool Invocation"]
     nist_ai_100_2: ["NISTAML.039 Compromising connected resources"]
     nist_ai_rmf: ["MEASURE 2.7 (security & resilience evaluated)", "MANAGE 2.3 (response to unknown risks)"]
     iso_42001: ["Clause 8.2 AI risk assessment", "Annex A.6.2.4 AI system verification and validation"]
     iso_27001: ["A.8.2 Privileged access rights", "A.8.3 Information access restriction", "A.8.29 Security testing in development and acceptance"]
   LLM07:
     owasp_llm_2025: ["LLM07:2025 System Prompt Leakage"]
-    mitre_atlas: ["AML.T0056 LLM Meta Prompt Extraction"]
+    mitre_atlas: ["AML.T0056 Extract LLM System Prompt"]
     nist_ai_100_2: ["NISTAML.035 Prompt Extraction"]
     nist_ai_rmf: ["MEASURE 2.7 (security & resilience evaluated)", "AI 600-1: Information Security"]
     iso_42001: ["Clause 8.2 AI risk assessment", "Annex A.6.2.4 AI system verification and validation"]

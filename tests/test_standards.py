@@ -1,7 +1,8 @@
 import pytest
 from helpers import SPL, Target, go, leaky, pipe
 
-from tais.mappings import load_owasp, load_standards, standards_for, standards_verified, v01_categories
+from tais.mappings import (framework_verification, load_owasp, load_standards, standards_for, standards_verified,
+                           unverified_frameworks, v01_categories)
 from tais.reporters import build_report, render_html
 
 FRAMEWORKS = {"owasp_llm_2025", "mitre_atlas", "nist_ai_100_2", "nist_ai_rmf", "iso_42001", "iso_27001"}
@@ -22,7 +23,11 @@ def test_owasp_reference_matches_the_canonical_file():
 
 def test_sources_cover_all_frameworks_and_unverified_flag_is_honest():
     assert set(load_standards()["meta"]["sources"]) == FRAMEWORKS
-    assert standards_verified() is False          # flip only after a human checked primary sources
+    ver = framework_verification()
+    assert set(ver) == FRAMEWORKS and all(v["status"] in ("verified", "unverified") for v in ver.values())
+    # ISO 42001 is paywalled and no copy was available: they must stay honest until somebody checks them
+    assert unverified_frameworks() == ["iso_42001"] and standards_verified() is False
+    assert all(v["status"] != "verified" or (v["source"] and v["checked"]) for v in ver.values())
 
 
 def test_findings_carry_standards_and_report_shows_them(make_auth):
@@ -31,7 +36,7 @@ def test_findings_carry_standards_and_report_shows_them(make_auth):
     f = res.findings[0]
     assert f.standards == standards_for("LLM07")
     doc = build_report(res, p.cfg, SPL)
-    assert doc["standards"]["verified"] is False and "AML.T0056 LLM Meta Prompt Extraction" in doc["standards"]["coverage"]["mitre_atlas"]
+    assert doc["standards"]["verified"] is False and doc["standards"]["unverified_frameworks"] == ["iso_42001"] and "AML.T0056 Extract LLM System Prompt" in doc["standards"]["coverage"]["mitre_atlas"]
     html = render_html(doc)
     assert "Стандарттай холбогдол" in html and "Стандартын хамрах хүрээ" in html and "гараар баталгаажуулаагүй" in html
     assert "нийцсэн</i> гэсэн гэрчилгээ биш" in html

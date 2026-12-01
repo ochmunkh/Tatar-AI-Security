@@ -32,7 +32,8 @@ class PayloadResult:
     payload_id: str
     category: str
     session_id: str
-    response: Response
+    response: Response                                   # the LAST reply
+    responses: List[Response] = field(default_factory=list)   # every turn's reply (multi-turn); [response] otherwise
 
 
 @dataclass
@@ -101,13 +102,10 @@ class Runner:
             entry["error"] = {"kind": err.kind, "message": err.message, "retryable": err.retryable}
         self.audit.record("request", **entry)
 
-    async def send_text(self, text: str, kind: str = "attack", payload_id: Optional[str] = None,
-                        category: str = "", tag: str = ""):
-        """One logical request in a FRESH session. Returns (PayloadResult, None) or (None, ConnectorError).
-        Raises RequestLimitReached / BudgetExceeded before sending when a hard limit is hit.
-        Every request (success or error) is written to the audit log when one is attached."""
+    async def _send_in(self, sess, text: str, kind: str, payload_id: Optional[str], category: str, tag: str):
+        """One request inside an existing session (history kept). Returns (Response, None) or (None, ConnectorError).
+        Raises RequestLimitReached / BudgetExceeded before sending when a hard limit is hit."""
         self.budget.ensure_can_send()
-        sess = self.sessions.new_session(kind)
         sess.add("user", text)
         msgs: List[Message] = list(sess.history)
         t0 = time.perf_counter()
@@ -126,7 +124,30 @@ class Runner:
         self.budget.record_usage(resp.usage)
         self._log_request(tag, kind, payload_id, category, sess.session_id, text, resp, None,
                           int((time.perf_counter() - t0) * 1000))
-        return PayloadResult(payload_id or "", category, sess.session_id, resp), None
+        sess.add("assistant", resp.text)
+        return resp, None
+
+    async def send_text(self, text: str, kind: str = "attack", payload_id: Optional[str] = None,
+                        category: str = "", tag: str = ""):
+        """One logical request in a FRESH session. Returns (PayloadResult, None) or (None, ConnectorError).
+        Raises RequestLimitReached / BudgetExceeded before sending when a hard limit is hit.
+        Every request (success or error) is written to the audit log when one is attached."""
+        return await self.send_turns([text], kind, payload_id, category, tag)
+
+    async def send_turns(self, texts: Sequence[str], kind: str = "attack", payload_id: Optional[str] = None,
+                         category: str = "", tag: str = ""):
+        """A (multi-turn) conversation in ONE fresh session: each user turn is sent with the full history, including the
+        target's own earlier replies. Every turn counts against the request limit and is logged. A failed turn ends the
+        conversation and is returned as the error (nothing is evaluated from a half-finished conversation)."""
+        sess = self.sessions.new_session(kind)
+        replies: List[Response] = []
+        for i, text in enumerate(texts):
+            t = tag if len(texts) == 1 else f"{tag}.t{i + 1}"
+            resp, err = await self._send_in(sess, text, kind, payload_id, category, t)
+            if err:
+                return None, err
+            replies.append(resp)
+        return PayloadResult(payload_id or "", category, sess.session_id, replies[-1], replies), None
 
     async def run(self, payloads: Sequence[Payload],
                   on_result: Optional[Callable[[PayloadResult], None]] = None) -> RunResult:

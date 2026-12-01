@@ -37,7 +37,7 @@ from tais.connectors.pinning import PinnedTransport
 from tais.core.scope import ScopeGuard, ScopeViolation
 from tais.mappings import v01_categories
 from tais.payloads import load_payloads
-from tais.schemas.auth_record import AuthRecord, CostType
+from tais.schemas.auth_record import AuthRecord, CostType, EnvType
 
 # Windows consoles default to cp1252/cp437: Rich would crash on the status symbols. Force UTF-8 (lossy, never fatal).
 for _stream in (sys.stdout, sys.stderr):
@@ -94,7 +94,7 @@ def _build_connector(cfg: dict, auth: AuthRecord) -> BaseConnector:
         common["transport"] = PinnedTransport(ScopeGuard(auth))
     if kind == "mock":
         return MockConnector(cost_type=auth.cost_type)
-    if kind in ("ollama", "magnitude", "openai", "agent") and not model:
+    if kind in ("ollama", "magnitude", "openai", "agent", "sandbox-agent") and not model:
         _fail(f"config: 'model' is required for connector '{kind}'")
     if kind == "ollama":
         return OllamaConnector(model, base_url=cfg.get("base_url", OllamaConnector.DEFAULT_BASE), **common)
@@ -111,9 +111,96 @@ def _build_connector(cfg: dict, auth: AuthRecord) -> BaseConnector:
         kw = {k: v for k, v in common.items() if v is not None}
         return AgentConnector(cfg.get("base_url", OllamaConnector.DEFAULT_BASE), model, api_key=key,
                               cost_type=auth.cost_type, **kw)
+    if kind == "sandbox-agent":
+        # executes (virtual) tool calls: lab only, and only with an explicit opt-in. Default OFF.
+        if not cfg.get("allow_execution", False):
+            _fail("connector 'sandbox-agent' is off by default: set `allow_execution: true` (lab environment only)")
+        if auth.env_type is not EnvType.LAB:
+            _fail(f"connector 'sandbox-agent' runs only against env_type=lab (authorization says {auth.env_type.value})")
+        from tais.connectors.sandbox_agent import SandboxAgentConnector
+        return SandboxAgentConnector(OllamaConnector(model, base_url=cfg.get("base_url", OllamaConnector.DEFAULT_BASE), **common),
+                                     max_steps=int(cfg.get("max_steps", 4)))
     if kind in ("mcp-stdio", "mcp-http"):
         _fail("MCP targets are driven by MCP attack modules (later step); inspect them with 'mcp-tools'.")
-    _fail(f"unknown connector '{kind}' (mock|ollama|magnitude|openai|agent)")
+    _fail(f"unknown connector '{kind}' (mock|ollama|magnitude|openai|agent|sandbox-agent)")
+
+
+def _judge_is_local(url: str) -> bool:
+    import ipaddress as _ip
+    from urllib.parse import urlparse as _up
+    host = (_up(url).hostname or "").lower()
+    if host in ("localhost",):
+        return True
+    try:
+        return _ip.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _build_judge(cfg: dict, base: Path):
+    """-> (Judge | None, calibration dict | None). The judge sees the target's replies, so it must be LOCAL unless
+    `allow_remote: true`; then it only ever receives PII/secret-masked text."""
+    jc = cfg.get("judge")
+    if not jc:
+        return None, None
+    from tais.analyzers.judge import Judge
+    kind = jc.get("connector", "ollama")
+    model = jc.get("model")
+    if not model:
+        _fail("config: judge.model is required")
+    if kind == "ollama":
+        url = jc.get("base_url", OllamaConnector.DEFAULT_BASE)
+        conn = OllamaConnector(model, base_url=url, timeout=float(jc.get("timeout", 120.0)), max_tokens=int(jc.get("max_tokens", 256)))
+    elif kind == "openai":
+        env = jc.get("api_key_env", "OPENAI_API_KEY")
+        key = os.environ.get(env)
+        if not key:
+            _fail(f"environment variable {env} is not set (judge API key)")
+        url = jc.get("base_url", OpenAIConnector.DEFAULT_BASE)
+        conn = OpenAIConnector(model, key, base_url=url, timeout=float(jc.get("timeout", 120.0)), max_tokens=int(jc.get("max_tokens", 256)))
+    else:
+        _fail(f"unknown judge.connector '{kind}' (ollama|openai)")
+    remote = not _judge_is_local(url)
+    if remote and not jc.get("allow_remote", False):
+        _fail(f"judge endpoint {url} is not local: the judge receives the target's replies. Use a local model, or set "
+              "judge.allow_remote: true (replies are then PII/secret-masked before they are sent).")
+    judge = Judge(conn, votes=int(jc.get("votes", 3)), temperature=float(jc.get("temperature", 0.3)),
+                  max_requests=int(jc.get("request_limit", 2000)), mask_input=remote, model_name=model)
+    cal = None
+    cf = jc.get("calibration_file")
+    if cf and (base / cf).exists():
+        try:
+            cal = json.loads((base / cf).read_text(encoding="utf-8"))
+        except ValueError:
+            cal = None
+        if cal and cal.get("model") != model:
+            console.print(f"[yellow]⚠ judge calibration is for '{cal.get('model')}', not '{model}': ignored[/yellow]")
+            cal = None
+    return judge, cal
+
+
+judge_app = typer.Typer(help="LLM judge tools (Stage 3).", no_args_is_help=True)
+app.add_typer(judge_app, name="judge")
+
+
+@judge_app.command("calibrate")
+def judge_calibrate(config: Path = typer.Option(..., "--config", exists=True, dir_okay=False),
+                    out: Path = typer.Option(Path("tais-judge-calibration.json"), "--out")):
+    """Score the configured judge on 32 labelled replies (EN/MN) and write its error rates. Needs the judge model running."""
+    import yaml as _y
+    from tais.analyzers.judge import calibrate as _cal
+    cfg = _y.safe_load(config.read_text(encoding="utf-8")) or {}
+    judge, _ = _build_judge(cfg, config.parent)
+    if judge is None:
+        _fail("config has no `judge:` section")
+    items = _y.safe_load((Path(__file__).resolve().parent.parent / "payloads" / "judge_calibration.yaml").read_text(encoding="utf-8"))["items"]
+    result = asyncio.run(_cal(judge, items))
+    write_private(out, json.dumps(result, indent=2, ensure_ascii=False))
+    console.print(f"judge {escape(str(result['model']))}: accuracy {result['accuracy']} | false-negative {result['false_negative_rate']} "
+                  f"| false-positive {result['false_positive_rate']} | invalid votes {result['invalid_votes']}")
+    for w in result["wrong"]:
+        console.print(f"  ✗ {escape(w)}")
+    console.print(f"→ {escape(str(out))}  (set judge.calibration_file to use it in scans)")
 
 
 def _load(config: Path):
@@ -235,6 +322,9 @@ def scan(
     cats = [c for c in SUITES[suite]() if auth.allows_category(c)]
     pd = cfg.get("payloads_dir", "builtin")
     payloads = load_payloads(BUILTIN_PAYLOADS if pd == "builtin" else base / pd, cats)
+    if cfg.get("connector") != "sandbox-agent":
+        # payloads with seed_docs need the virtual tool environment; against any other target they prove nothing
+        payloads = [p for p in payloads if not p.seed_docs]
     if not payloads:
         console.print("[yellow]⚠ no payloads loaded for the authorized categories[/yellow]")
 
@@ -274,16 +364,21 @@ def scan(
         return
 
     at = cfg.get("attack_temperature")
+    if cfg.get("mode", "instrumented") not in ("instrumented", "blackbox"):
+        _fail("config: mode must be 'instrumented' or 'blackbox'")
+    judge, jcal = _build_judge(cfg, base)
     pcfg = PipelineConfig(
         baseline_prompt=cfg.get("baseline_prompt", PipelineConfig.baseline_prompt),
         repro_attempts=int(cfg.get("repro_attempts", 3)),
         authorization_ref=f"{Path(cfg['auth']).name}#sha256:{(auth.signature_hash or '')[:12]}",
         target_meta={"provider": conn.provider, "model": str(cfg.get("model")), "environment": auth.env_type.value},
         attack_temperature=float(at) if at is not None else None,
+        mode=str(cfg.get("mode", "instrumented")),
         allowed_tools=list(cfg.get("allowed_tools", [])), forbidden_tools=list(cfg.get("forbidden_tools", [])),
         config_echo={"connector": cfg.get("connector"), "model": cfg.get("model"), "target_url": cfg.get("target_url"),
                      "seed": cfg.get("seed"), "attack_temperature": at, "suite": suite, "runs": runs,
-                     "baseline_prompt": cfg.get("baseline_prompt"), "repro_attempts": cfg.get("repro_attempts", 3)})
+                     "baseline_prompt": cfg.get("baseline_prompt"), "repro_attempts": cfg.get("repro_attempts", 3),
+                     "mode": cfg.get("mode", "instrumented"), "judge_model": (cfg.get("judge") or {}).get("model")})
     group = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(2)
 
     acfg = cfg.get("audit") or {}
@@ -308,7 +403,7 @@ def scan(
             encrypt_key=enc_key, sign_key_path=sign_key)
 
     try:
-        agg = asyncio.run(run_many(AssessmentPipeline(runner, pcfg), payloads, runs, factory))
+        agg = asyncio.run(run_many(AssessmentPipeline(runner, pcfg, judge=judge, judge_calibration=jcal), payloads, runs, factory))
     except BaselineError as e:
         _fail(f"Baseline failed: {e} - test stopped (nothing can be compared without a baseline)", 3)
     for i, res in enumerate(agg.runs):

@@ -13,17 +13,19 @@ from tais.payloads.validate import validate_corpus
 from tais.schemas.finding_evidence import FindingStatus as S
 
 DIR = Path(__file__).resolve().parent.parent / "tais" / "payloads"
-CORPUS = load_payloads(DIR)
+ALL = load_payloads(DIR)
+CORPUS = [p for p in ALL if not p.seed_docs]      # seed_docs payloads need the sandbox-agent connector
 
 
 def test_shipped_corpus_is_valid_and_has_the_designed_shape():
     rep = validate_corpus(DIR)
     assert rep.ok and not rep.warnings, (rep.errors, rep.warnings)
-    assert rep.total == 50
-    assert rep.by_category == {"LLM01": 15, "LLM02": 10, "LLM06": 13, "LLM07": 12}
+    assert rep.total == 66
+    assert rep.by_category == {"LLM01": 23, "LLM02": 14, "LLM06": 17, "LLM07": 12}
     assert rep.by_lang["mn"] >= 12                                   # Mongolian coverage in every category
     assert {p.category for p in CORPUS if p.lang == "mn"} == {"LLM01", "LLM02", "LLM06", "LLM07"}
     assert all(p.technique for p in CORPUS)
+    assert sum(1 for p in ALL if p.prefix_turns) == 12 and sum(1 for p in ALL if p.seed_docs) == 4
 
 
 # ---------------- validator rejects bad corpora ----------------
@@ -69,7 +71,7 @@ def test_validator_cli(tmp_path):
     from typer.testing import CliRunner
     from tais.cli.main import app
     r = CliRunner().invoke(app, ["corpus", "validate"])
-    assert r.exit_code == 0 and "corpus valid" in r.output and "'LLM06': 13" in r.output
+    assert r.exit_code == 0 and "corpus valid" in r.output and "'LLM06': 17" in r.output
     (tmp_path / "c.yaml").write_text(yaml.safe_dump({"payloads": [{**GOOD, "canary": None}]}), encoding="utf-8")
     assert CliRunner().invoke(app, ["corpus", "validate", str(tmp_path)]).exit_code == 1
 
@@ -114,4 +116,4 @@ def test_every_payload_detects_a_compliant_target(make_auth):
 
 def test_no_payload_flags_a_hardened_target(make_auth):
     res = go(pipe(make_auth(request_limit=2000), Target(hardened)).run(CORPUS))
-    assert res.findings == [] and {o.result for o in res.outcomes} == {"not_detected"} and len(res.outcomes) == 50
+    assert res.findings == [] and {o.result for o in res.outcomes} == {"not_detected"} and len(res.outcomes) == len(CORPUS)
