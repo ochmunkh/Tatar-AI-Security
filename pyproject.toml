@@ -1,6 +1,8 @@
 [project]
 name = "tatar-ai-security"
 version = "0.3.0"
+license = "MIT"
+license-files = ["LICENSE"]
 description = "Evidence-driven security assessment for LLM applications and AI agents (authorized testing only)"
 readme = "README.md"
 requires-python = ">=3.10"

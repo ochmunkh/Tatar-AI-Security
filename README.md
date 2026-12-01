@@ -183,3 +183,7 @@ Standards references in `tais/mappings/standards.yaml` carry a per-framework ver
 frameworks still unverified (ISO/IEC 42001 today). See `docs/STANDARDS.md`.
 
 Use only against systems you are explicitly authorized to test.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Use it only against systems you are authorized to test: see [ETHICAL_USE.md](ETHICAL_USE.md).

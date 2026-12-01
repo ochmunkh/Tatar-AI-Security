@@ -8,3 +8,7 @@ auth/*.json
 !auth/*TEMPLATE*.json
 config/targets.yaml
 config/*.local.yaml
+
+build/
+*.egg-info/
+dist/
