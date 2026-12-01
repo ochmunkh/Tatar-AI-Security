@@ -7,6 +7,17 @@
 Evidence-driven security assessment for LLM applications and AI agents.
 Зөвхөн эрх бүхий (AuthRecord-той), staging/lab орчинд ашиглана.
 
+## Яагаад TAIS вэ?
+
+Ихэнх AI security хэрэгсэл халдлага амжилттай болсон эсэхийг LLM judge-ээс асуудаг. **TAIS нь tester-ийн хяналтанд байгаа,
+бие даасан нотолгоо байгаа үед л finding-ийг баталгаажуулна.** Нотолгоо байхгүй = баталгаажсан finding байхгүй; judge-ийн
+дүгнэлт ганцаараа хэзээ ч `CONFIRMED` болгохгүй, "илрээгүй" гэдгийг хэзээ ч "аюулгүй" гэж тайлагнахгүй.
+
+Promptfoo = prompt-ын үнэлгээ/regression, Garak = халдлага үүсгэх өргөн хүрээ, PyRIT = red-team workflow, **TAIS = халдлага
+үнэхээр ажилласныг нотолгоотойгоор батлах** хэрэгсэл. Хоорондоо нөхөлцөнө: candidate-аа generator-оор олж, TAIS-ээр батлах/няцаана.
+Хүсэлт, хариу бүр hash-гинжин transcript-д хадгалагдана (`audit verify` засварыг илрүүлнэ; сонголтоор Ed25519 гарын үсэг,
+RFC 3161 timestamp). Энэ нь tamper-**evident**, tamper-proof биш — хязгаарыг [KNOWN_GAPS.md](KNOWN_GAPS.md)-ээс үз.
+
 ## Энэ хэрэгсэл юунд хэрэгтэй вэ?
 
 Tatar AI Security нь нэг нарийн асуултад хариулна: **"Халдагч энэ LLM апп/агентаар нууцыг задруулж, дагах ёсгүй заавар дагуулж,
@@ -64,6 +75,17 @@ payload mutation, severity босго/нэмэлт baseline prompt тохирг�
 дахин эрэмбэлэлт, гарын үсэг/шифр), PII/secret маск, scope guard (production-төст, link-local, rebinding), HTML escape, requirements ↔ test траасабилити.
 
 ## Ажиллуулах (локал)
+3 минутын зам (локал [Ollama](https://ollama.com), Python 3.10+):
+
+    python -m venv .venv && . .venv/bin/activate
+    pip install .
+    ollama pull llama3.2
+    python -m tais init --model llama3.2     # localhost-д зориулсан битүүмжилсэн lab зөвшөөрөл + config үүсгэнэ
+    python -m tais scan --config config/targets.ollama.yaml --dry-run
+    python -m tais scan --config config/targets.ollama.yaml
+
+`init` нь зөвхөн өөрийн машин (`localhost`)-д өөрийгөө зөвшөөрнө. Бусад зорилтод зөвшөөрлийг гараар бичнэ. Дэлгэрэнгүй:
+
     python -m venv .venv && . .venv/bin/activate
     pip install -r requirements-dev.txt
     python -m pytest -q

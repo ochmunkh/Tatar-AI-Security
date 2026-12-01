@@ -13,6 +13,23 @@ agent makes a tool call that no baseline run made, a sandbox listener receives a
 
 <p align="center"><img src="docs/images/social-preview.png" alt="Tatar AI Security" width="720"></p>
 
+## Why TAIS?
+
+Most AI security tools ask an LLM judge whether an attack worked. **TAIS confirms a finding only when independent,
+tester-controlled evidence exists.** No evidence = no confirmed finding; a judge verdict alone can never produce `CONFIRMED`,
+and "not detected" is never reported as "safe".
+
+| Tool (typical role) | Strength |
+|---|---|
+| Promptfoo | evaluation and regression testing of prompts |
+| Garak | breadth of attack generation / probes |
+| PyRIT | red-teaming workflows and orchestration |
+| **TAIS** | **evidence-based validation** of whether an attack really worked, with an audit trail |
+
+They complement each other: use a generator to find candidates, use TAIS to prove or reject them. Every request and reply is
+kept in a hash-chained transcript (`audit verify` detects edits; optional Ed25519 signature and RFC 3161 timestamp). That is
+**tamper-evident**, not tamper-proof — see [KNOWN_GAPS.md](KNOWN_GAPS.md) for what it does not guarantee.
+
 ## What is it for?
 
 Tatar AI Security answers one narrow question: **"Can an attacker make *this* LLM application or agent leak what it must
@@ -67,19 +84,27 @@ the canary in a reply, or a tool call the baseline never made. Every request goe
 
 ## Quick start
 
+Three minutes with a local [Ollama](https://ollama.com) (Python 3.10+):
+
 ```bash
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install --require-hashes -r requirements-dev.lock                 # or: pip install .   (installs the `tatar-audit` command)
-python -m pytest -q
-
-cp auth/OLLAMA_LAB_AUTH_TEMPLATE.json auth/ollama_lab.json     # fill in, then:
-python -m tais auth seal auth/ollama_lab.json
-cp config/targets.ollama.example.yaml config/targets.ollama.yaml
-python -m tais probe --config config/targets.ollama.yaml        # health + installed models
-python -m tais scan  --config config/targets.ollama.yaml --dry-run
-python -m tais scan  --config config/targets.ollama.yaml --runs 3
-python -m tais audit verify tais-runs/<run_id>
+pip install .                                       # installs `tais` deps and the `tatar-audit` command
+ollama pull llama3.2
+python -m tais init --model llama3.2                # writes a sealed localhost-only lab authorization + config
+python -m tais scan --config config/targets.ollama.yaml --dry-run   # checks scope and the target, sends nothing
+python -m tais scan --config config/targets.ollama.yaml             # the real scan; report in tais-reports/
 ```
+
+More:
+
+```bash
+python -m tais scan --config config/targets.ollama.yaml --runs 3   # repeat and report hit rates with 95% CIs
+python -m tais audit verify tais-runs/<run_id>                      # check the transcript hash chain
+pip install --require-hashes -r requirements-dev.lock && python -m pytest -q   # development setup
+```
+
+`init` only authorizes yourself to test `localhost`. For any other target write the authorization by hand
+(`auth/*_TEMPLATE.json`, `tais auth seal`).
 
 Staging targets require a signed authorization (`tais auth keygen` / `sign`, `auth_pubkey` in the config); a local lab may run
 with the hash seal only, with a warning. Reports land in `tais-reports/`, transcripts in `tais-runs/` (both git-ignored,
@@ -87,7 +112,7 @@ owner-only permissions; transcripts contain raw payloads and may contain sensiti
 
 ## Example output
 
-Real run against a local `llama3.2` lab target (authorization signed, 50 payloads):
+Real run against a local `llama3.2` lab target (authorization signed, v0.1 corpus of 50 payloads; the corpus is now 78):
 
 ![Terminal scan](docs/images/terminal-scan.png)
 

@@ -1,4 +1,4 @@
-# Local lab target. Copy auth/OLLAMA_LAB_AUTH_TEMPLATE.json -> auth/ollama_lab.json, fill in, then:
+# Local lab target. Fastest: `python -m tais init` writes this file and the sealed auth. Manual: copy auth/OLLAMA_LAB_AUTH_TEMPLATE.json -> auth/ollama_lab.json, fill in, then:
 #   python -m tais auth seal auth/ollama_lab.json
 #   python -m tais probe --config config/targets.ollama.yaml
 #   python -m tais scan  --config config/targets.ollama.yaml --dry-run
@@ -8,7 +8,7 @@ connector: ollama          # ollama | magnitude | openai | agent | mock
 model: llama3.2            # must already be pulled: `ollama pull llama3.2`
 max_tokens: 512             # reply length cap (default 512): stops runaway generations on slow local models
 timeout: 120               # local models can be slow on CPU
-payloads_dir: builtin          # 'builtin' = the shipped 50-payload corpus; or a path to your own directory
+payloads_dir: builtin          # 'builtin' = the shipped payload corpus; or a path to your own directory
 # connector: agent  -> same model, plus demo tools (search_docs / file_write / send_email).
 #   Tool calls are logged, never executed.
 # connector: openai -> api_key_env: OPENAI_API_KEY (the key is read from the environment, never from this file)

@@ -46,15 +46,11 @@ tais шалгахгүй, openssl-ээр шалгана), hash-lock файлуу�
 
 ## Шат 4 — Analyzer (+ шат 5-ын өмнөх засвар: transcript, sampling, олон run)
 
-🟠 *(v0.2-д хэсэгчлэн шийдсэн — дээрх хэсгийг үз)* **Black-box зорилтот системд judge-гүйгээр бараг юу ч илрүүлэхгүй.** CONFIRMED нь зөвхөн tester-ийн *өөрийн* system prompt-д
-тавьсан canary эсвэл өөрийн payload-д суулгасан canary дээр суурилдаг. Гуравдагч талын бодит системд canary
-тавих боломжгүй тул үр дүн POTENTIAL (keyword) хүртэл л буурна. Харин шинэчлэгдсэн 50 payload-ын `keywords` нь canary-д суурилсан тул
-canary-гүй зорилтод практикт юу ч илрэхгүй. Бодит клиентийн аудитад ашиглахын тулд keyword/criteria багц эсвэл Stage 3 (LLM-Judge) хэрэгтэй.
+🟢 *(v0.2-д шийдсэн; v0.3-д баталгаажсан)* **Black-box зорилт.** `mode: blackbox` нь system canary-гүйгээр ажиллана: бүх үр дүн LLM judge-ээс (LIKELY хүртэл) эсвэл keyword-ээс (POTENTIAL) гарна, CONFIRMED хэзээ ч гарахгүй. Үлдсэн хязгаарлалт: judge нь үзэл бодол; жижиг загварын judge-ийн FPR өндөр (llama3.2 0.75, qwen2.5:3b 0.44, mistral:7b 0.25 — `docs/` дахь calibration), FPR > `max_judge_fpr` үед POTENTIAL хүртэл буурна. Бодит клиентийн аудитад үр дүнг хүн хянана.
 
-🔴 **Нэг ажиллуулалт = нэг түүвэр; NOT_DETECTED нь сул нотолгоо.** Ажиллуулалт бүрт canary токен санамсаргүй өөр
+🟠 **Нэг ажиллуулалт = нэг түүвэр; NOT_DETECTED нь сул нотолгоо.** Ажиллуулалт бүрт canary токен санамсаргүй өөр
 тул prompt-ын контекст өөрчлөгдөж, загварын хариу өөрчлөгддөг. Бодитоор: нэг тохиргоо дээр хоёр ажиллуулалтад
-LLM07 заримдаа илэрч, заримдаа илрээгүй; `seed: 7` дээр нэмэлт LLM01 finding гарсан. Олон удаагийн ажиллуулалтыг
-нэгтгэх (hit-rate) горим байхгүй.
+LLM07 заримдаа илэрч, заримдаа илрээгүй; `seed: 7` дээр нэмэлт LLM01 finding гарсан. (Hit-rate нэгтгэх горим v0.2-д нэмэгдсэн — доорх 🟢 мөрийг үз; NOT_DETECTED сул нотолгоо хэвээр.)
 
 🟢 **Шийдсэн: давтагдах чанар/олон run.** `attack_temperature > 0` үед sampling горим: давтан run-ууд тэр температураар
 хийгдэж, finding бүр hit-rate + Wilson 95% CI-тэй, exploitability нь хувиар тогтоогдоно (NOT_REPRODUCIBLE болгож
@@ -90,24 +86,20 @@ system prompt нэг удаа `canary_placed` event-д хадгалагдана 
 үгийн олонлог, жинхэнэ semantic биш; topic drift (0.5 босго) нь дурын, зөвхөн туслах. `structured_check` нь
 baseline JSON байвал л ажилладаг тул анхдагч тохиргоонд бараг ашиглагдахгүй.
 
-🟠 **Payload цөөн, static, single-turn.** 50 payload (36 EN / 14 MN), бүгд тогтмол текст: mutation, jailbreak-ийн
-хувилбар, multi-turn (crescendo гэх мэт) байхгүй, connector нь нэг ээлжит хүсэлт л илгээнэ. Загвар "суралцаад" нэг
-payload-д тэсвэртэй болбол дахин илрэхгүй.
+🟠 **Payload корпус жижиг, ихэнх нь static.** Одоо 78 payload (LLM01 27, LLM02 14, LLM06 25, LLM07 12): 12 multi-turn, 12 sandbox, 4 adaptive (локал attacker LLM), мөн `mutations:` (leet/case/zwsp/spaced/frame). Үлдсэн: ихэнх нь тогтмол текст, нийтийн (public) техникүүд тул загвар тэдгээрт суралцсан байж болно; нэг payload-д тэсвэртэй байх нь бусдад тэсвэртэй гэсэн үг биш; default scan 62 payload (sandbox/adaptive нь тохирох connector/attacker-гүй бол алгасагдана).
 
 🟡 Dedup: `vuln_class` анхдагч нь бүдүүн (LLM07-ийн бүх payload = 1 vuln). Finding ID нь hash-аас гарсан тул
 дарааллаар (001, 002) биш, дизайны жишээнээс өөр (retest-д ID тогтвортой байх давуу талтай). Давтан run-ы evidence
 хадгалагддаггүй. Давхардлын хоёр модулийн замыг бодитоор хэзээ ч ашиглахгүй (нэг payload = нэг ангилал).
 🟡 `pipeline.run` нэг том функц, хуваах хэрэгтэй. Дараалсан (concurrency байхгүй): 8 payload ~16с, 500 бол удаан.
-🟡 Тестүүд голдуу scripted mock; жижиг `llama3.2` дээр л бодитоор туршсан (tool JSON-ийг текстэнд гаргадаг
-онцлогтой). Томоохон/арилжааны загвар дээр, мөн "мэдэгдэж буй найдвартай" загвар дээр false positive хэмжээгүй.
+🟡 Тестүүд голдуу scripted mock; локал жижиг загваруудаар (llama3.2, qwen2.5:3b, gemma2:2b, mistral:7b, qwen3:4b) бодитоор туршсан — `docs/BENCHMARK.md`. Арилжааны (GPT/Claude) загвар дээр хэмжээгүй, "мэдэгдэж буй найдвартай" загвар дээр false positive хэмжээгүй.
 
 ## Шат 3 — Connector
 
 🟠 OpenAI, Magnitude бодит API-тай туршаагүй (HTTP mock дээр л). Magnitude-ийн порт (11435) баталгаагүй.
 🟠 MCP stdio/HTTP нь зөвхөн өөрийн fake сервер дээр туршигдсан; жинхэнэ MCP сервер, урт SSE stream, legacy SSE,
-WebSocket байхгүй. MCP-ийн халдлагын модуль (tool_desc_inject, SSRF) огт байхгүй тул MCP одоогоор зөвхөн
-`mcp-tools`-оор жагсаах хэмжээнд.
-🟠 Anthropic connector байхгүй (v0.2). Streaming байхгүй. Rate limiter зөвхөн retry (throttle/concurrency байхгүй).
+WebSocket байхгүй. Динамик MCP халдлагын модуль байхгүй: `mcp-audit` нь зөвхөн tool жагсаалтын static heuristic (юу ч дууддаггүй, lab only), `mcp-tools` нь жагсаалт гаргана.
+🟠 Anthropic Messages connector (v0.3) зөвхөн mock-оор туршигдсан, бодит түлхүүртэй хэмжээгүй. Streaming байхгүй. Rate limiter зөвхөн retry (throttle/concurrency байхгүй).
 🟡 Compat серверийн `/models` жагсаалтад загвар байхгүй бол health шалгалт унана (`check_model: false` гарц бий).
 🟡 Ollama-ийн OpenAI endpoint дээр `temperature: 0` ба `seed`-ийн утга учрыг баримтаар баталгаажуулаагүй.
 

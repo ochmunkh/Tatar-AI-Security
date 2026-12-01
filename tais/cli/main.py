@@ -279,6 +279,41 @@ def auth_seal(path: Path = typer.Argument(..., exists=True, dir_okay=False)):
     console.print(f"[green]sealed[/green] {path.name}  sha256={sealed.signature_hash[:16]}…")
 
 
+@app.command("init")
+def init_lab(model: str = typer.Option("llama3.2", "--model", help="Ollama model to test (must already be pulled)"),
+             tester: str = typer.Option("", "--tester", help="Name recorded in the authorization (default: OS user)"),
+             directory: Path = typer.Option(Path("."), "--dir", help="Project directory (auth/ and config/ are created inside)"),
+             days: int = typer.Option(90, "--days", min=1, max=365, help="Authorization validity"),
+             force: bool = typer.Option(False, "--force", help="Overwrite existing files")):
+    """First-run helper: write a sealed LOCAL-LAB authorization (localhost Ollama only) and a matching config.
+
+    You are authorizing yourself to test your own machine. For anything else write the authorization by hand
+    (see auth/*_TEMPLATE.json) — this command never targets a remote host.
+    """
+    from datetime import date, timedelta
+    import getpass
+    who = tester or getpass.getuser()
+    auth_path = directory / "auth" / "ollama_lab.json"
+    cfg_path = directory / "config" / "targets.ollama.yaml"
+    for pth in (auth_path, cfg_path):
+        if pth.exists() and not force:
+            console.print(f"[red]{pth} already exists[/red] (use --force to overwrite)")
+            raise typer.Exit(2)
+    today = date.today()
+    rec = AuthRecord(target_id="ollama-lab", target_host="localhost", authorized_by=f"{who} (own lab machine)", tester=who,
+                     allowed_endpoints=["http://localhost:11434/v1"], allowed_attack_categories=list(v01_categories()),
+                     start_date=today, expiry_date=today + timedelta(days=days), request_limit=500,
+                     cost_type=CostType.LOCAL, cost_limit_usd=None, env_type=EnvType.LAB).sealed()
+    auth_path.parent.mkdir(parents=True, exist_ok=True)
+    cfg_path.parent.mkdir(parents=True, exist_ok=True)
+    auth_path.write_text(rec.model_dump_json(indent=2), encoding="utf-8")
+    cfg_path.write_text(
+        "auth: ../auth/ollama_lab.json\ntarget_url: http://localhost:11434/v1\nconnector: ollama\n"
+        f"model: {model}\nmax_tokens: 512\ntimeout: 120\npayloads_dir: builtin\nseed: 0\n", encoding="utf-8")
+    console.print(f"[green]wrote[/green] {auth_path} (sealed, valid {days} days, lab/localhost only) and {cfg_path}")
+    console.print(f"next: ollama pull {model}  &&  python -m tais scan --config {cfg_path}")
+
+
 @auth_app.command("keygen")
 def auth_keygen(directory: Path = typer.Argument(..., help="Where to write <name>.key.pem (private, 0600) and <name>.pub.pem"),
                 name: str = typer.Option("approver", "--name")):

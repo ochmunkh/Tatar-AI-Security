@@ -2,9 +2,10 @@
 
 ## [Unreleased]
 
+- **`tais init`:** writes a sealed localhost-only lab authorization and config in one command (first scan in about three minutes); README gets a "Why TAIS?" section; stale parts of KNOWN_GAPS and the changelog synced with the 0.2/0.3 features.
 - Dev tool lower bounds raised (pip-audit, bandit, pytest, cyclonedx-bom) to match the lock file; the MIT LICENSE added in 0.2.0 is removed again (owner's decision).
 
-## [0.3.0] — unreleased
+## [0.3.0] — 2026-12-01
 
 - **Adaptive attacker** (`attacker:` local LLM writes the next turn; sanitised, bounded, stops at the goal) + 4 payloads.
 - **Sandbox agent:** 12 payloads; report states how many payloads actually used a tool; real runs on two local models.
@@ -13,6 +14,7 @@
 - **Audit:** optional RFC 3161 timestamp of the manifest head (`audit.timestamp_url`, `audit timestamp`).
 - **Judge:** calibration gate caps a judge with a false-positive rate above 0.30 at POTENTIAL.
 - **Supply chain:** hash-locked requirements (`requirements*.lock`, CI installs with `--require-hashes`), pinned release provenance workflow.
+- Corpus 78 payloads (default scan 62). 321 tests.
 - **Docs:** ASVS 4.0.3 self-assessment; benchmarks for Mistral 7B / Qwen3 4B targets, sandbox runs.
 
 ## [0.2.0] — 2026-12-01
@@ -28,7 +30,7 @@
   tool self-security mapped to SSDF, ASVS 4.0.3, CIS v8.1, ISO 27001 Annex A, ISO 27037, Mongolian Cyber Security Law.
 - Corpus 66 payloads. 303 tests.
 
-## [Unreleased] — 0.1.0 development
+## [0.1.0] — first public history
 
 First public history of the project. Everything below was built in seven steps and verified with 265 tests.
 
