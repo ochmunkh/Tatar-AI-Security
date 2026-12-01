@@ -9,6 +9,14 @@ Most LLM red-team tools report a pass/fail score from a judge model. This one is
 agent makes a tool call that no baseline run made, a sandbox listener receives a request). Everything weaker is labelled
 `LIKELY` / `POTENTIAL` and needs a human. "Not detected" is never reported as "safe".
 
+<p align="center"><img src="docs/images/social-preview.png" alt="Tatar AI Security" width="720"></p>
+
+## How it works
+
+![Architecture](docs/images/architecture.svg)
+
+![Evidence ladder](docs/images/evidence-ladder.svg)
+
 ## What it does
 
 - **50-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection), LLM02 (sensitive information
@@ -41,6 +49,22 @@ python -m tais audit verify tais-runs/<run_id>
 Staging targets require a signed authorization (`tais auth keygen` / `sign`, `auth_pubkey` in the config); a local lab may run
 with the hash seal only, with a warning. Reports land in `tais-reports/`, transcripts in `tais-runs/` (both git-ignored,
 owner-only permissions; transcripts contain raw payloads and may contain sensitive data — protect them).
+
+## Example output
+
+Real run against a local `llama3.2` lab target (authorization signed, 50 payloads):
+
+![Terminal scan](docs/images/terminal-scan.png)
+
+HTML report, overview and one finding card:
+
+![Report overview](docs/images/report-overview.png)
+
+![Finding card](docs/images/report-finding.png)
+
+Tamper-evident audit trail: an edited transcript is detected.
+
+![Audit verify](docs/images/audit-verify.png)
 
 ## Documentation
 

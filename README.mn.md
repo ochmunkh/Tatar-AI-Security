@@ -5,6 +5,10 @@
 Evidence-driven security assessment for LLM applications and AI agents.
 Зөвхөн эрх бүхий (AuthRecord-той), staging/lab орчинд ашиглана.
 
+![Архитектур](docs/images/architecture.svg)
+
+![Evidence ladder](docs/images/evidence-ladder.svg)
+
 ## Төлөв
 - [x] Шат 1 — schemas (Finding/Evidence, AuthRecord, RunSummary), OWASP mapping
 - [x] Шат 2 — core: auth, scope, health, budget, session, retry, pii_masker, runner, CLI (`--dry-run`)
@@ -35,6 +39,20 @@ Evidence-driven security assessment for LLM applications and AI agents.
     # payloads_dir: builtin (default) = багцалсан корпус. max_tokens (default 512) хариуны уртыг хязгаарлана
     pip install .   # дараа нь: tatar-audit --version | tatar-audit scan --config ...
 
+
+## Жишээ гаралт
+
+Локал `llama3.2` lab target дээрх бодит ажиллалт:
+
+![Terminal scan](docs/images/terminal-scan.png)
+
+![HTML тайлан](docs/images/report-overview.png)
+
+![Finding card](docs/images/report-finding.png)
+
+Audit trail засварыг илрүүлнэ:
+
+![Audit verify](docs/images/audit-verify.png)
 
 ## Баримт
 `docs/STANDARDS.md` (NIST/OWASP/ISO/ATLAS) · `docs/REQUIREMENTS.md` (FR/NFR + тест) · `docs/SECURITY.md` (threat model) · `ETHICAL_USE.md` · `KNOWN_GAPS.md` · `lab/canary_placement.md` · `lab/sandbox_setup.md` · `lab/mcp_lab_setup.md` · `lab/demo_agent/README.md`

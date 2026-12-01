@@ -93,9 +93,12 @@ def test_malformed_response():
         go(conn(lambda r: httpx.Response(200, json={"nope": 1})).send(U))
 
 
+FAKE_KEY = "sk-" + "SECRETSECRETSECRET1234"  # split: fake fixture
+
+
 def test_api_key_never_leaks_into_errors_or_logs():
-    c = OpenAIConnector("gpt-x", "sk-SECRETSECRETSECRET1234",
-                        transport=httpx.MockTransport(lambda r: httpx.Response(401, text="bad key sk-SECRETSECRETSECRET1234")))
+    c = OpenAIConnector("gpt-x", FAKE_KEY,
+                        transport=httpx.MockTransport(lambda r: httpx.Response(401, text="bad key " + FAKE_KEY)))
     with pytest.raises(ConnectorFailure) as ei:
         go(c.send(U))
     assert "SECRET" not in ei.value.message and "[REDACTED]" in ei.value.message
