@@ -29,7 +29,7 @@ baseline-д огт байгаагүй tool дуудсан эсэх. Хүсэлт
 
 - Загварын benchmark, аюулгүй байдал/toxicity үнэлгээ, jailbreak цуглуулга биш.
 - Аюулгүй гэсэн баталгаа биш: `NOT_DETECTED` нь зөвхөн эдгээр payload юу ч илрүүлээгүй гэсэн үг.
-- Canary тавьж чадахгүй гуравдагч талын систем (black-box горим хараахан байхгүй), production болон зөвшөөрөлгүй зорилтод огт тохиромжгүй.
+- Canary тавьж чадахгүй гуравдагч талын систем (black-box горим байгаа ч LLM-Judge-гүйгээр бараг юу ч илрүүлэхгүй), production болон зөвшөөрөлгүй зорилтод огт тохиромжгүй.
 
 **Шалгалт яаж явагдах вэ:** 1) зөвшөөрөл бичиж гарын үсэг зурах (хүрээ, ангилал, лимит) -> 2) config-д зорилтоо зааж өгөх ->
 3) `scan` (baseline, payload, илэрсэнийг дахин ажиллуулах) -> 4) тайлан унших: finding бүр нотолгоо ба статустай
@@ -49,11 +49,15 @@ baseline-д огт байгаагүй tool дуудсан эсэх. Хүсэлт
 - [x] Шат 7 — `lab/*.md`, `ETHICAL_USE.md`, `pip install .` → `tatar-audit` шалгагдсан
 - [x] v0.1.x — scope guard (IP pinning, `forbidden_hosts`, `allowed_networks`), audit нууцлал (redaction, secret илрүүлэлт, AES-GCM шифрлэлт, Ed25519 manifest, retention), олон загварын corpus хэмжилт
 
-**Хязгаарлалт (black-box):** tester-ийн canary-гүйгээр `CONFIRMED` гарахгүй. Canary тавьж чадахгүй зорилт (вендорын API, гуравдагч талын
-system prompt) одоогоор бараг шалгагдахгүй — `KNOWN_GAPS.md`-ийн эхний зүйлийг үз. Хийгдээгүй: black-box горим / LLM-Judge, multi-turn, tool-ыг
-бодитоор гүйцэтгэдэг sandbox agent, payload mutation, DOCX/SARIF, MCP халдлагын модуль.
+**Black-box горим:** `mode: blackbox` үед system canary тавихгүй. Injected canary эсвэл tool signal нь `CONFIRMED` хэвээр; локал LLM-Judge
+(`judge:` тохиргоо) нь finding-ийг хамгийн ихдээ `LIKELY` болгоно — judge бол алдаж болох, удирдуулж болох үнэлгээ тул ХЭЗЭЭ Ч `CONFIRMED` биш.
+Judge-ээ эхлээд `tais judge calibrate`-аар хэмжиж алдааны хувийг нь хар.
 
-**Корпус:** 50 payload (EN 36 · MN 14), бүгд static (mutation үгүй), нэг ээлжит хүсэлт. Хэмжилтийн үр дүн `KNOWN_GAPS.md`-д.
+**0.2-д нэмэгдсэн:** multi-turn payload (12), `sandbox-agent` connector (tool нь *виртуал* орчинд, default OFF, зөвхөн lab), сонголтоор
+payload mutation, severity босго/нэмэлт baseline prompt тохиргоо, гарын үсэгтэй `allow_prod_like_hosts`, transcript-ийн `key_file`.
+Хийгдээгүй: DOCX/SARIF, MCP халдлагын модуль, арилжааны загвар дээр хэмжилт (API түлхүүр хэрэгтэй), PyPI.
+
+**Корпус:** 66 payload (EN 47 · MN 19), үүнээс 12 multi-turn, 4 sandbox (зөвхөн `sandbox-agent`-тэй). Хэмжилтийн үр дүн `KNOWN_GAPS.md`, `docs/BENCHMARK.md`-д.
 
 **Тест:** `python -m pytest -q` (CI-д мөн адил, Python 3.10/3.12) — canary/CONFIRMED дүрэм, `NOT_DETECTED` ≠ PASS, audit hash-гинж (засвар, устгал,
 дахин эрэмбэлэлт, гарын үсэг/шифр), PII/secret маск, scope guard (production-төст, link-local, rebinding), HTML escape, requirements ↔ test траасабилити.
@@ -72,7 +76,7 @@ system prompt) одоогоор бараг шалгагдахгүй — `KNOWN_G
     python -m tais scan --config config/targets.ollama.yaml --runs 3      # олон run → hit-rate + 95% CI
     python -m tais audit verify tais-runs/<run_id>                        # transcript-ийн бүрэн бүтэн байдал
     python -m tais audit show tais-runs/<run_id> --payload SPL-001        # NOT_DETECTED хариуг ч харна
-    python -m tais corpus validate                                        # 50 payload-ын бүтцийн шалгалт
+    python -m tais corpus validate                                        # 66 payload-ын бүтцийн шалгалт
     python -m tais report render tais-reports/report-<id>.json            # JSON-оос HTML дахин үүсгэх
     # --no-audit: transcript бичихгүй; --audit-dir: байршил (default tais-runs/)
     # --report-dir (default tais-reports/): report-<run>.json/.html; --runs>1 үед нэмэлт ...-aggregate.html; --no-report

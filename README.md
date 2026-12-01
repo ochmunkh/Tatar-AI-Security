@@ -36,7 +36,7 @@ the canary in a reply, or a tool call the baseline never made. Every request goe
 
 - Not a model benchmark or safety/toxicity evaluation, and not a jailbreak collection.
 - Not a proof of safety: `NOT_DETECTED` only means these payloads found nothing.
-- Not for third-party systems you cannot put a canary into (no black-box mode yet), and never for production or unauthorized targets.
+- Not for third-party systems you cannot put a canary into (black-box mode needs a judge and finds little without one), and never for production or unauthorized targets.
 
 **How a test goes:** 1) write and sign an authorization (scope, categories, limits) -> 2) point the config at your target ->
 3) `scan` (baseline, payloads, re-runs of hits) -> 4) read the report: each finding lists its evidence and a status
@@ -128,10 +128,17 @@ is traced to a test. Mutation spot-checks were run on the escape, validator and 
 
 v0.1 (development). Works against a local Ollama model; see `KNOWN_GAPS.md` before relying on any result.
 
-**Black-box limitation:** without a tester-controlled canary there is no `CONFIRMED`. A target you cannot put a canary into
-(a vendor API, someone else's system prompt) is barely testable today (see the first item in `KNOWN_GAPS.md`).
-Not yet done: black-box mode / LLM-as-judge stage, multi-turn attacks, a tool-executing sandbox agent, payload mutation,
-DOCX/SARIF reports, MCP attack modules. Standards references in `tais/mappings/standards.yaml` were written
-without checking the primary sources (`verified: false` is printed in every report until a human flips it).
+**Black-box mode:** with `mode: blackbox` no system canary is placed. An injected canary or a tool signal still gives
+`CONFIRMED`; a local LLM judge (`judge:` in the config) can raise a finding to `LIKELY` at most, never `CONFIRMED`, because a
+judge is an opinion that can be wrong or manipulated. Calibrate the judge first (`tais judge calibrate`) and read its error rates.
+Without a judge, black-box finds little (see `KNOWN_GAPS.md`).
+
+**Also in 0.2:** multi-turn payloads (12), an optional `sandbox-agent` connector whose tools run in a *virtual* environment
+(off by default, lab only), opt-in payload mutation (`mutations: [leet, case, zwsp, spaced, frame]`), configurable severity
+thresholds and extra baseline prompts, a signed `allow_prod_like_hosts` switch, `key_file` for transcript encryption.
+
+Not yet done: DOCX/SARIF reports, MCP attack modules, measurement on commercial models (needs API keys), PyPI release.
+Standards references in `tais/mappings/standards.yaml` carry a per-framework verification status; every report names the
+frameworks still unverified (ISO/IEC 42001 today). See `docs/STANDARDS.md`.
 
 Use only against systems you are explicitly authorized to test.

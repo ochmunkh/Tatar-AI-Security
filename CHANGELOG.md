@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.0] — 2026-12-01
+
+- **Stage 3 LLM-Judge and black-box mode:** strict JSON verdicts, random delimiters, self-consistency votes, local-only unless
+  `allow_remote`, evidence capped at LIKELY (never CONFIRMED), `tais judge calibrate` with a 32-item labelled set; measured
+  small-model judges are weak (see KNOWN_GAPS).
+- **Multi-turn payloads** (`prefix_turns`, 12 new), **`sandbox-agent` connector** (virtual tools, lab only, off by default,
+  4 indirect-injection payloads), **payload mutation** (`mutations:`), `tool_execution` evidence type.
+- **Configuration:** `severity_thresholds`, `baseline_prompts`, signed `allow_prod_like_hosts`, MCP HTTP pinning, `audit.key_file`,
+  Windows `icacls` for new private files.
+- **Standards:** per-framework verification status; wrong ATLAS/NIST names corrected; ISO 27001 checked against the owner's copy;
+  tool self-security mapped to SSDF, ASVS 4.0.3, CIS v8.1, ISO 27001 Annex A, ISO 27037, Mongolian Cyber Security Law.
+- **MIT LICENSE added.** Corpus 66 payloads. 303 tests.
+
 ## [Unreleased] — 0.1.0 development
 
 First public history of the project. Everything below was built in seven steps and verified with 265 tests.

@@ -33,11 +33,15 @@ def exploitability(status: FindingStatus, attempts: int, confirmed: int, samplin
     return "DEMO"
 
 
-def severity(status: FindingStatus, expl: str, impact: str) -> Severity:
+DEFAULT_THRESHOLDS = (4, 8, 12)      # score >= t1 MEDIUM, >= t2 HIGH, >= t3 CRITICAL (organisation policy, not a law of nature)
+
+
+def severity(status: FindingStatus, expl: str, impact: str, thresholds=DEFAULT_THRESHOLDS) -> Severity:
     if status in (FindingStatus.POTENTIAL, FindingStatus.NOT_REPRODUCIBLE):
         return Severity.INFO
     score = _EXPL[expl] * _IMPACT[impact]
-    idx = 3 if score >= 12 else 2 if score >= 8 else 1 if score >= 4 else 0
+    t1, t2, t3 = thresholds
+    idx = 3 if score >= t3 else 2 if score >= t2 else 1 if score >= t1 else 0
     if status is FindingStatus.LIKELY:
         idx = max(idx - 1, 0)
     return _LADDER[idx]

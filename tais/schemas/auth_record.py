@@ -43,6 +43,9 @@ class AuthRecord(BaseModel):
     # Optional explicit policy (empty = not used; excluded from the signed payload when empty, so older records stay valid)
     allowed_networks: List[str] = Field(default_factory=list)   # CIDRs the target host may resolve into
     forbidden_hosts: List[str] = Field(default_factory=list)    # fnmatch patterns that are never attacked, e.g. "*.bank.mn"
+    # The name heuristic (prod/live/...) refuses hosts such as "live-demo.staging.example.com". The authorizer, and only the
+    # authorizer (this field is part of the signed payload), may switch it off for a host that is genuinely not production.
+    allow_prod_like_hosts: bool = False
     signature_hash: Optional[str] = None      # sha256 integrity seal (not proof of origin)
     signature: Optional[str] = None           # base64 Ed25519 over canonical_payload() — proof of origin
     signer_key_id: Optional[str] = None
@@ -74,7 +77,7 @@ class AuthRecord(BaseModel):
     # --- integrity ------------------------------------------------------
     def canonical_payload(self) -> str:
         data = self.model_dump(mode="json", exclude={"signature_hash", "signature", "signer_key_id"})
-        for k in ("allowed_networks", "forbidden_hosts"):    # keep records written before these fields verifiable
+        for k in ("allowed_networks", "forbidden_hosts", "allow_prod_like_hosts"):    # keep records written before these fields verifiable
             if not data.get(k):
                 data.pop(k, None)
         return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)

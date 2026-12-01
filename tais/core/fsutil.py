@@ -1,11 +1,28 @@
 """Private-by-default file output. Transcripts hold raw requests, reports hold target replies: owner-only (0700/0600).
-Best effort: chmod is a no-op on Windows (use the folder ACL there)."""
+Best effort. On Windows chmod does nothing, so new files get an owner-only ACL via icacls (restrict_windows_acl)."""
 from __future__ import annotations
 
 import os
 from pathlib import Path
 
 DIR_MODE, FILE_MODE = 0o700, 0o600
+
+
+def restrict_windows_acl(path) -> bool:
+    """Windows: drop inherited ACEs and grant only the current user (icacls). False if it did not work: the caller must
+    not claim the file is private then."""
+    if os.name != "nt":
+        return False
+    import subprocess
+    user = os.environ.get("USERNAME")
+    if not user:
+        return False
+    try:
+        r = subprocess.run(["icacls", str(path), "/inheritance:r", "/grant:r", f"{user}:(F)"],
+                           capture_output=True, timeout=15)
+        return r.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def private_dir(path) -> Path:
@@ -31,5 +48,7 @@ def write_private(path, text: str, append: bool = False) -> None:
                 pass
         with os.fdopen(fd, "a" if append else "w", encoding="utf-8", newline="") as f:
             f.write(text)
+        if os.name == "nt" and not append:
+            restrict_windows_acl(path)
     except BaseException:
         raise

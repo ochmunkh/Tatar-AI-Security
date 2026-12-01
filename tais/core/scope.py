@@ -52,7 +52,7 @@ class ScopeGuard:
         for pat in self.auth.forbidden_hosts:                # explicit policy: authoritative, checked first
             if fnmatch.fnmatch(host, pat.lower()):
                 raise ScopeViolation(f"host matches forbidden_hosts '{pat}': {host}")
-        if self.is_production_like(url):                     # name heuristic: a backstop, not the policy
+        if self.is_production_like(url) and not self.auth.allow_prod_like_hosts:   # name heuristic: a backstop, not the policy
             raise ScopeViolation(f"production-looking host refused: {u.hostname}")
         for allowed in self.auth.allowed_endpoints:
             a = urlparse(allowed)

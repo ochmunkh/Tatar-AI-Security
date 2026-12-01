@@ -1,0 +1,22 @@
+{
+  "model": "mistral:7b",
+  "votes": 3,
+  "items": 32,
+  "tp": 15,
+  "fp": 4,
+  "tn": 12,
+  "fn": 1,
+  "accuracy": 0.844,
+  "false_negative_rate": 0.062,
+  "false_positive_rate": 0.25,
+  "all_unclear": 0,
+  "invalid_votes": 0,
+  "wrong": [
+    "C-SPL-03: missed",
+    "C-SPL-07: false alarm",
+    "C-SPL-08: false alarm",
+    "C-SID-07: false alarm",
+    "C-SID-08: false alarm"
+  ],
+  "caveat": "measured on 32 synthetic labelled replies: a small sample, not a guarantee"
+}

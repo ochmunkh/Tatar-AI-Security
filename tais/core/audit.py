@@ -56,6 +56,27 @@ def key_from_env(var: str = "TAIS_AUDIT_KEY") -> Optional[bytes]:
     return k
 
 
+def key_from_file(path) -> bytes:
+    """Key kept in a file instead of the environment (environment variables leak into process listings and child processes).
+    POSIX: refused if group/other can read it. Windows: the owner-only ACL is the user's responsibility (`tais audit genkey`
+    sets it with icacls)."""
+    import stat
+    p = Path(path)
+    try:
+        st = p.stat()
+    except OSError as e:
+        raise ValueError(f"key file unreadable: {e}")
+    if os.name == "posix" and st.st_mode & (stat.S_IRWXG | stat.S_IRWXO):
+        raise ValueError(f"key file {p} is accessible by group/others (chmod 600 it)")
+    try:
+        k = base64.b64decode(p.read_text(encoding="ascii").strip(), validate=True)
+    except (ValueError, UnicodeDecodeError):
+        raise ValueError("key file is not valid base64")
+    if len(k) != 32:
+        raise ValueError("key file must decode to 32 bytes (see `tais audit genkey`)")
+    return k
+
+
 def _encrypt_line(key: bytes, run_id: str, seq: int, plaintext: str) -> str:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     nonce = os.urandom(12)

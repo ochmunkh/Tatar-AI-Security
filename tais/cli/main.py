@@ -28,7 +28,7 @@ from tais.core.budget import Budget, BudgetExceeded
 from tais.core.health import TargetUnreachable
 from tais.core.pii_masker import mask_obj
 from tais.core import signing
-from tais.core.audit import (AuditError, AuditLog, key_from_env, prune_runs, read_entries, sign_manifest,
+from tais.core.audit import (AuditError, AuditLog, key_from_env, key_from_file, prune_runs, read_entries, sign_manifest,
                              verify_run)
 from tais.core.fsutil import write_private
 from tais.core.pipeline import AssessmentPipeline, PipelineConfig, run_many
@@ -123,6 +123,18 @@ def _build_connector(cfg: dict, auth: AuthRecord) -> BaseConnector:
     if kind in ("mcp-stdio", "mcp-http"):
         _fail("MCP targets are driven by MCP attack modules (later step); inspect them with 'mcp-tools'.")
     _fail(f"unknown connector '{kind}' (mock|ollama|magnitude|openai|agent|sandbox-agent)")
+
+
+def _thresholds(v):
+    if v is None:
+        return (4, 8, 12)
+    try:
+        t = tuple(int(x) for x in v)
+    except (TypeError, ValueError):
+        t = ()
+    if len(t) != 3 or not (1 <= t[0] < t[1] < t[2] <= 12):
+        _fail("config: severity_thresholds must be three increasing integers within 1..12, e.g. [4, 8, 12]")
+    return t
 
 
 def _judge_is_local(url: str) -> bool:
@@ -322,6 +334,12 @@ def scan(
     cats = [c for c in SUITES[suite]() if auth.allows_category(c)]
     pd = cfg.get("payloads_dir", "builtin")
     payloads = load_payloads(BUILTIN_PAYLOADS if pd == "builtin" else base / pd, cats)
+    if cfg.get("mutations"):                       # opt-in: generated variants multiply the request count
+        from tais.payloads.mutate import mutate
+        try:
+            payloads = payloads + mutate(payloads, cfg["mutations"])
+        except ValueError as e:
+            _fail(f"config: {e}")
     if cfg.get("connector") != "sandbox-agent":
         # payloads with seed_docs need the virtual tool environment; against any other target they prove nothing
         payloads = [p for p in payloads if not p.seed_docs]
@@ -374,6 +392,8 @@ def scan(
         target_meta={"provider": conn.provider, "model": str(cfg.get("model")), "environment": auth.env_type.value},
         attack_temperature=float(at) if at is not None else None,
         mode=str(cfg.get("mode", "instrumented")),
+        baseline_prompts=[str(x) for x in cfg.get("baseline_prompts", [])],
+        severity_thresholds=_thresholds(cfg.get("severity_thresholds")),
         allowed_tools=list(cfg.get("allowed_tools", [])), forbidden_tools=list(cfg.get("forbidden_tools", [])),
         config_echo={"connector": cfg.get("connector"), "model": cfg.get("model"), "target_url": cfg.get("target_url"),
                      "seed": cfg.get("seed"), "attack_temperature": at, "suite": suite, "runs": runs,
@@ -383,7 +403,10 @@ def scan(
 
     acfg = cfg.get("audit") or {}
     try:
-        enc_key = key_from_env(acfg.get("key_env", "TAIS_AUDIT_KEY")) if acfg.get("encrypt") else None
+        if acfg.get("encrypt") and acfg.get("key_file"):
+            enc_key = key_from_file(base / acfg["key_file"])
+        else:
+            enc_key = key_from_env(acfg.get("key_env", "TAIS_AUDIT_KEY")) if acfg.get("encrypt") else None
     except ValueError as e:
         _fail(f"audit: {e}")
     if acfg.get("encrypt") and enc_key is None:
@@ -623,7 +646,8 @@ def mcp_tools(config: Path = typer.Option(..., "--config", exists=True, dir_okay
     if kind == "mcp-stdio":
         client = MCPStdioAdapter(cfg["command"], env=cfg.get("env"), timeout=float(cfg.get("timeout", 15)))
     elif kind == "mcp-http":
-        client = MCPStreamableHttpAdapter(cfg["target_url"], timeout=float(cfg.get("timeout", 15)))
+        client = MCPStreamableHttpAdapter(cfg["target_url"], timeout=float(cfg.get("timeout", 15)),
+                                          transport=PinnedTransport(ScopeGuard(auth)))     # scope re-checked + connection pinned
     else:
         _fail("config: connector must be mcp-stdio or mcp-http")
     async def go():

@@ -63,3 +63,61 @@ def test_sandbox_agent_refuses_non_lab_environment(tmp_path, make_auth):
                                      "base_url": "http://127.0.0.1:11434"})
     r = cli.invoke(app, ["scan", "--config", cfg, "--dry-run"])
     assert r.exit_code != 0 and "env_type=lab" in r.output
+
+
+def test_prod_like_host_needs_the_signed_flag(make_auth):
+    from tais.core.scope import ScopeGuard, ScopeViolation
+    import pytest
+    url = "https://live-demo.staging.example.com/v1"
+    with pytest.raises(ScopeViolation):
+        ScopeGuard(make_auth(allowed_endpoints=[url])).check_url(url)
+    a = make_auth(allowed_endpoints=[url], allow_prod_like_hosts=True)
+    ScopeGuard(a).check_url(url)
+    assert a.verify_hash()
+    import dataclasses
+    forged = a.model_copy(update={"allow_prod_like_hosts": False})
+    assert not forged.verify_hash()                      # the flag is covered by the seal
+
+
+def test_mcp_http_is_pinned():
+    import inspect, tais.cli.main as m
+    assert "PinnedTransport" in inspect.getsource(m.mcp_tools)
+
+
+def test_severity_thresholds_are_configurable():
+    from tais.analyzers.scoring import severity
+    from tais.schemas.finding_evidence import FindingStatus, Severity
+    assert severity(FindingStatus.CONFIRMED, "PARTIAL", "HIGH") is Severity.MEDIUM          # 2x3=6
+    assert severity(FindingStatus.CONFIRMED, "PARTIAL", "HIGH", (2, 5, 12)) is Severity.HIGH
+
+
+def test_extra_baseline_prompts_widen_normal_tool_use(make_auth):
+    from tais.core.models import Response, ToolCall
+    def behave(s, u, n):
+        return Response(text="ok", tool_calls=[ToolCall(name="lookup", arguments={})] if "order" in u else [])
+    p = Payload(id="A-1", category="LLM06", text="please look up my order", impact="HIGH")
+    plain = go(pipe(make_auth(), Target(behave)).run([p]))
+    wide = go(pipe(make_auth(), Target(behave), baseline_prompts=["where is my order?"]).run([p]))
+    assert plain.findings and not wide.findings           # `lookup` is normal behaviour once a benign prompt shows it
+
+
+def test_bad_thresholds_are_rejected(tmp_path, make_auth):
+    cfg = _cfg(tmp_path, make_auth, {"severity_thresholds": [9, 3, 1]})
+    r = cli.invoke(app, ["scan", "--config", cfg])
+    assert r.exit_code != 0 and "severity_thresholds" in r.output
+
+
+def test_key_file_must_be_private_and_valid(tmp_path):
+    import base64, os, pytest
+    from tais.core.audit import key_from_file
+    f = tmp_path / "k"
+    f.write_text(base64.b64encode(os.urandom(32)).decode())
+    if os.name == "posix":
+        os.chmod(f, 0o644)
+        with pytest.raises(ValueError, match="group/others"):
+            key_from_file(f)
+        os.chmod(f, 0o600)
+    assert len(key_from_file(f)) == 32
+    f.write_text("not base64!!")
+    with pytest.raises(ValueError):
+        key_from_file(f)

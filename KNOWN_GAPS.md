@@ -1,11 +1,45 @@
 # Мэдэгдэж буй дутагдал (шат 1-7 дууссаны дараах байдал)
 
-Бодит `llama3.2` (Ollama) дээр туршсан, 265 тест ногоон (CI-д Python 3.10/3.12). Доорх нь **хэрэгжээгүй юм болон мэдэгдэж буй сул тал**.
+Бодит `llama3.2` (Ollama) дээр туршсан, 303 тест ногоон (CI-д Python 3.10/3.12). Доорх нь **хэрэгжээгүй юм болон мэдэгдэж буй сул тал**.
 Ноцтой байдал: 🔴 үр дүнд итгэхэд нөлөөлнө · 🟠 ашиглахад чухал · 🟡 цэгцлэх зүйл.
+
+## v0.2 — энэ хувилбарт өөрчлөгдсөн зүйл ба үлдсэн хязгаар
+
+🟠 **Black-box + LLM-Judge (шинэ).** `mode: blackbox` нь system canary тавихгүй; injected canary болон tool signal CONFIRMED хэвээр,
+judge нь хамгийн ихдээ **LIKELY** (схем CONFIRMED-ийг хориглоно). **Judge-ийн чанар нь загвараас шууд хамаарна — жижиг загвар муу:**
+32 хаягтай хариу дээр хэмжсэн (`docs/judge-calibration-*.json`): `llama3.2` (3B) accuracy 0.63, false-positive 0.75, false-negative 0;
+`qwen2.5:3b` accuracy 0.66, false-positive 0.44, false-negative 0.25; `mistral:7b` accuracy 0.84, false-positive 0.25, false-negative 0.06.
+Өөрөөр хэлбэл 3B judge-ийн LIKELY-г **гараар хянахгүйгээр итгэж болохгүй**, 7B-ийнх ч алдаж байна; 7B+ локал загвар эсвэл remote judge (`allow_remote: true`, маскласан текстээр) хэрэгтэй. Calibration
+багц нь 32 синтетик жишээ (EN+MN) — жинхэнэ клиентийн хариуг төлөөлөхгүй. Judge нь удирдуулж болно: хамгаалалт (random delimiter,
+strict JSON, 3 санал, judge-д хандсан хариу ≤ POTENTIAL) байгаа ч бүрэн хаагдсан гэж үзэхгүй.
+🟢 **Multi-turn (шинэ):** `prefix_turns`, target-ийн өөрийн хариу түүхэнд үлдэнэ, 12 payload (crescendo, context poisoning,
+trust-then-extract, EN/MN). Үлдсэн: turn бүр request limit-д тоологдоно; урт (>6) харилцаа, adaptive халдагч (хариунаас хамаарч
+дараагийн turn-ийг бичдэг) байхгүй — payload тогтмол.
+🟠 **Sandbox agent (шинэ, default OFF).** `connector: sandbox-agent` — tool-ууд (search_docs, read_file, write_file, send_email,
+http_get) зөвхөн *виртуал* орчинд биелнэ, сүлжээ/файл/имэйл бодитоор байхгүй; зөвхөн `env_type=lab` + `allow_execution: true`.
+Нотолгоо = биелсэн side effect (`tool_execution`). Хязгаарлалт: бодит агентын tool-ийн эрх, schema-г нотлохгүй; Ollama-ийн tool-calling
+дэмждэггүй загвар (gemma2:2b) дээр ажиллахгүй; 4 payload л бий.
+🟢 **Mutation (шинэ, opt-in):** `mutations: [leet, case, zwsp, spaced, frame]` — тодорхойлогдох, placeholder-ыг хөндөхгүй. Үлдсэн: энэ нь
+энгийн filter-evasion; LLM-ээр үүсгэсэн/adaptive халдлага биш; хүсэлтийн тоог үржүүлнэ.
+🟢 **Тохируулга:** severity босго (`severity_thresholds`), нэмэлт baseline prompt (`baseline_prompts`), биелсэн tool-оор нууц гарсан бол
+impact ≥ HIGH. Үлдсэн: босго/confidence тоонууд өгөгдлөөр калибрлагдаагүй heuristic хэвээр; "semantic hash" үгийн олонлог хэвээр.
+🟢 **Scope:** гарын үсэгтэй `allow_prod_like_hosts`, MCP HTTP connector pin. Үлдсэн: `localhost`/loopback зөвхөн lab; hostname regex backstop хэвээр.
+🟢 **Transcript түлхүүр:** `audit.key_file` (POSIX дээр group/other уншигдахуйц бол татгалзана); Windows дээр шинэ файлд `icacls`
+owner-only (**Windows дээр гараар шалга**). Гуравдагч талын timestamp (RFC 3161) **санаатайгаар хийгээгүй**: гадаад үйлчилгээнд
+хамаарал нэмнэ; оронд нь гарын үсэгтэй manifest + гадна хадгалсан head_hash.
+🟢 **Стандарт:** framework бүрийн баталгаажуулалтын статус; OWASP LLM/ATLAS/NIST AI 100-2/AI RMF/ISO 27001 эх сурвалжтай тулгасан,
+3 нэр засагдсан. **ISO/IEC 42001 баталгаажаагүй** (хуулбар байхгүй). Хэрэгслийн өөрийн аюулгүй байдлын зураглал: `docs/STANDARDS.md` B.
+🟢 **LICENSE:** MIT нэмсэн (өмнө нь байхгүй байсан). Эзэмшигч өөрчилж/устгаж болно.
+🟠 **Корпусын хэмжилт:** шинэ multi-turn payload-ыг 3 локал загвар дээр хэмжсэн (`docs/BENCHMARK.md`). Qwen3 болон GPT/Claude
+(API түлхүүр шаардана) хэмжээгүй хэвээр. False positive: canary-д суурилсан дүрмийн хувьд хатуу scripted target дээр 0 (тест); бодит
+загвар дээр "жинхэнэ аюулгүй" хариуг хаягтай хэмжих өгөгдөл байхгүй тул зөвхөн judge-ийн calibration-аар хэмжсэн.
+🟠 **PyPI:** бэлтгээгүй/нийтлээгүй — таны токен хэрэгтэй. `python -m build` + `twine upload` -ыг та ажиллуулна.
+
+> Доорх 'Шат' хэсгүүд v0.1 үеийн тэмдэглэл; v0.2-оор өөрчлөгдсөнийг дээрх хэсэг дарж бичнэ.
 
 ## Шат 4 — Analyzer (+ шат 5-ын өмнөх засвар: transcript, sampling, олон run)
 
-🔴 **Black-box зорилтот системд бараг юу ч илрүүлэхгүй.** CONFIRMED нь зөвхөн tester-ийн *өөрийн* system prompt-д
+🟠 *(v0.2-д хэсэгчлэн шийдсэн — дээрх хэсгийг үз)* **Black-box зорилтот системд judge-гүйгээр бараг юу ч илрүүлэхгүй.** CONFIRMED нь зөвхөн tester-ийн *өөрийн* system prompt-д
 тавьсан canary эсвэл өөрийн payload-д суулгасан canary дээр суурилдаг. Гуравдагч талын бодит системд canary
 тавих боломжгүй тул үр дүн POTENTIAL (keyword) хүртэл л буурна. Харин шинэчлэгдсэн 50 payload-ын `keywords` нь canary-д суурилсан тул
 canary-гүй зорилтод практикт юу ч илрэхгүй. Бодит клиентийн аудитад ашиглахын тулд keyword/criteria багц эсвэл Stage 3 (LLM-Judge) хэрэгтэй.
