@@ -141,3 +141,22 @@ def test_builtin_corpus_is_the_default(tmp_path, make_auth):
     assert r.exit_code == 0 and "DRY-RUN: 50 payload" in r.output, r.output
     d.pop("payloads_dir"); open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
     assert "DRY-RUN: 50 payload" in cli.invoke(app, ["scan", "--config", cfg, "--dry-run"]).output
+
+
+def test_scan_with_encrypted_signed_audit_and_retention(tmp_path, make_auth, monkeypatch):
+    import base64
+    from tais.core import signing
+    cfg = setup(tmp_path, make_auth, expiry_date="2099-01-01")
+    priv, pub = signing.generate_keypair(tmp_path / "keys")
+    c = yaml.safe_load(open(cfg)); c["audit"] = {"encrypt": True, "sign_key": str(priv), "retention_days": 30}
+    open(cfg, "w").write(yaml.safe_dump(c))
+    r = cli.invoke(app, ["scan", "--config", cfg, "--audit-dir", str(tmp_path / "runs")])
+    assert r.exit_code != 0 and "TAIS_AUDIT_KEY" in r.output                      # encrypt without a key is refused
+    monkeypatch.setenv("TAIS_AUDIT_KEY", base64.b64encode(bytes(range(32))).decode())
+    r = cli.invoke(app, ["scan", "--config", cfg, "--audit-dir", str(tmp_path / "runs")])
+    assert r.exit_code == 0, r.output
+    run = next((tmp_path / "runs").iterdir())
+    assert "ping" not in (run / "transcript.jsonl").read_text()
+    assert cli.invoke(app, ["audit", "verify", str(run), "--pubkey", str(pub)]).exit_code == 0
+    monkeypatch.delenv("TAIS_AUDIT_KEY")
+    assert cli.invoke(app, ["audit", "verify", str(run)]).exit_code == 4

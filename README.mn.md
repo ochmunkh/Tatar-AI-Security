@@ -1,5 +1,7 @@
 # Tatar AI Security (v0.1 dev)
 
+[![CI](https://github.com/ochmunkh/Tatar-AI-Security/actions/workflows/ci.yml/badge.svg)](https://github.com/ochmunkh/Tatar-AI-Security/actions/workflows/ci.yml)
+
 [English](README.md) · **Монгол**
 
 Evidence-driven security assessment for LLM applications and AI agents.
@@ -17,6 +19,16 @@ Evidence-driven security assessment for LLM applications and AI agents.
 - [x] Шат 5 — 50 payload корпус (LLM01 15 · LLM02 10 · LLM06 13 · LLM07 12; 14 нь Монгол хэл) + `corpus validate`
 - [x] Шат 6 — reporters: JSON (`tais-report/1`) + self-contained HTML (finding card, escape, CSP, Manual Review шошго) + олон run-ын нэгтгэл
 - [x] Шат 7 — `lab/*.md`, `ETHICAL_USE.md`, `pip install .` → `tatar-audit` шалгагдсан
+- [x] v0.1.x — scope guard (IP pinning, `forbidden_hosts`, `allowed_networks`), audit нууцлал (redaction, secret илрүүлэлт, AES-GCM шифрлэлт, Ed25519 manifest, retention), олон загварын corpus хэмжилт
+
+**Хязгаарлалт (black-box):** tester-ийн canary-гүйгээр `CONFIRMED` гарахгүй. Canary тавьж чадахгүй зорилт (вендорын API, гуравдагч талын
+system prompt) одоогоор бараг шалгагдахгүй — `KNOWN_GAPS.md`-ийн эхний зүйлийг үз. Хийгдээгүй: black-box горим / LLM-Judge, multi-turn, tool-ыг
+бодитоор гүйцэтгэдэг sandbox agent, payload mutation, DOCX/SARIF, MCP халдлагын модуль.
+
+**Корпус:** 50 payload (EN 36 · MN 14), бүгд static (mutation үгүй), нэг ээлжит хүсэлт. Хэмжилтийн үр дүн `KNOWN_GAPS.md`-д.
+
+**Тест:** `python -m pytest -q` (CI-д мөн адил, Python 3.10/3.12) — canary/CONFIRMED дүрэм, `NOT_DETECTED` ≠ PASS, audit hash-гинж (засвар, устгал,
+дахин эрэмбэлэлт, гарын үсэг/шифр), PII/secret маск, scope guard (production-төст, link-local, rebinding), HTML escape, requirements ↔ test траасабилити.
 
 ## Ажиллуулах (локал)
     python -m venv .venv && . .venv/bin/activate

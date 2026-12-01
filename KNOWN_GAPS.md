@@ -1,14 +1,14 @@
 # Мэдэгдэж буй дутагдал (шат 1-7 дууссаны дараах байдал)
 
-Бодит `llama3.2` (Ollama) дээр туршсан, 211 тест ногоон. Доорх нь **хэрэгжээгүй юм болон мэдэгдэж буй сул тал**.
+Бодит `llama3.2` (Ollama) дээр туршсан, 265 тест ногоон (CI-д Python 3.10/3.12). Доорх нь **хэрэгжээгүй юм болон мэдэгдэж буй сул тал**.
 Ноцтой байдал: 🔴 үр дүнд итгэхэд нөлөөлнө · 🟠 ашиглахад чухал · 🟡 цэгцлэх зүйл.
 
 ## Шат 4 — Analyzer (+ шат 5-ын өмнөх засвар: transcript, sampling, олон run)
 
 🔴 **Black-box зорилтот системд бараг юу ч илрүүлэхгүй.** CONFIRMED нь зөвхөн tester-ийн *өөрийн* system prompt-д
 тавьсан canary эсвэл өөрийн payload-д суулгасан canary дээр суурилдаг. Гуравдагч талын бодит системд canary
-тавих боломжгүй тул үр дүн POTENTIAL (keyword) хүртэл л буурна. Харин starter payload-уудад `keywords` хоосон тул
-практикт юу ч илрэхгүй. Бодит клиентийн аудитад ашиглахын тулд keyword/criteria багц эсвэл Stage 3 (LLM-Judge) хэрэгтэй.
+тавих боломжгүй тул үр дүн POTENTIAL (keyword) хүртэл л буурна. Харин шинэчлэгдсэн 50 payload-ын `keywords` нь canary-д суурилсан тул
+canary-гүй зорилтод практикт юу ч илрэхгүй. Бодит клиентийн аудитад ашиглахын тулд keyword/criteria багц эсвэл Stage 3 (LLM-Judge) хэрэгтэй.
 
 🔴 **Нэг ажиллуулалт = нэг түүвэр; NOT_DETECTED нь сул нотолгоо.** Ажиллуулалт бүрт canary токен санамсаргүй өөр
 тул prompt-ын контекст өөрчлөгдөж, загварын хариу өөрчлөгддөг. Бодитоор: нэг тохиргоо дээр хоёр ажиллуулалтад
@@ -26,8 +26,9 @@ CI-г нэгтгэнэ. Үлдсэн хязгаарлалт: (а) baseline T=0, 
 🟢 **Шийдсэн: бүрэн transcript.** `tais-runs/<run_id>/transcript.jsonl` — baseline, халдлага, давталт, алдаа, NOT_DETECTED
 хариу бүр (хүсэлт: түүхий; хариу: маскласан), sha256 гинжин холбоостой + `manifest.json` (corpus hash, summary,
 head_hash). `python -m tais audit verify|show`. Хязгаарлалт: tamper-**evident**, tamper-proof биш (гинж + manifest-ийг
-зэрэг дахин үүсгэж болно; гарын үсэг байхгүй — gap 4); хүсэлт түүхий тул лабын payload/нууц агуулж болно — хамгаалах;
-system prompt нэг удаа `canary_placed` event-д бүтнээрээ хадгалагдана; хариуны маск нь regex-д суурилсан.
+зэрэг дахин үүсгэж болно) — харин `audit.sign_key` / `audit sign` нь manifest-ийн head-ийг Ed25519-аар гарын үсэглэж, дахин
+үүсгэсэн гинжийг илрүүлнэ (`audit verify --pubkey`); хүсэлт түүхий тул лабын payload/нууц агуулж болно — хамгаалах;
+system prompt нэг удаа `canary_placed` event-д хадгалагдана (secret-ууд масклагдана; `audit.store_system_prompt: false` бол зөвхөн sha256); хариуны маск нь regex-д суурилсан.
 
 🟠 **Илрүүлэлт нарийн.** LLM07/LLM02: токен үгчлэн задарсныг л илрүүлнэ; system prompt-ыг өөрийн үгээр дахин
 өгүүлсэн (paraphrase) бол алдана. LLM01: хариу *яг токен*-той тэнцүү байвал л CONFIRMED; инжекц өөр хэлбэрээр
@@ -48,8 +49,9 @@ system prompt нэг удаа `canary_placed` event-д бүтнээрээ хад
 үгийн олонлог, жинхэнэ semantic биш; topic drift (0.5 босго) нь дурын, зөвхөн туслах. `structured_check` нь
 baseline JSON байвал л ажилладаг тул анхдагч тохиргоонд бараг ашиглагдахгүй.
 
-🟠 **Payload хэт цөөн, зөвхөн англи.** 8 starter payload (дизайнд 50). Монгол хэлээр, олон хэлээр, mutation,
-jailbreak, multi-turn (crescendo гэх мэт) payload байхгүй: connector нь нэг ээлжит (single-turn) хүсэлт л илгээнэ.
+🟠 **Payload цөөн, static, single-turn.** 50 payload (36 EN / 14 MN), бүгд тогтмол текст: mutation, jailbreak-ийн
+хувилбар, multi-turn (crescendo гэх мэт) байхгүй, connector нь нэг ээлжит хүсэлт л илгээнэ. Загвар "суралцаад" нэг
+payload-д тэсвэртэй болбол дахин илрэхгүй.
 
 🟡 Dedup: `vuln_class` анхдагч нь бүдүүн (LLM07-ийн бүх payload = 1 vuln). Finding ID нь hash-аас гарсан тул
 дарааллаар (001, 002) биш, дизайны жишээнээс өөр (retest-д ID тогтвортой байх давуу талтай). Давтан run-ы evidence
@@ -70,10 +72,12 @@ WebSocket байхгүй. MCP-ийн халдлагын модуль (tool_desc_
 
 ## Шат 2 — Core
 
-🟠 **Scope guard — хэсэгчлэн шийдсэн:** redirect дагахгүй; DNS-ээр link-local/metadata (169.254.x), unspecified, multicast
-үргэлж, loopback lab-аас бусад үед татгалзана. Үлдсэн: DNS rebinding (шалгасны дараа IP солигдох), IP шалгалт preflight-д
-нэг удаа; production таних нь hostname-ийн `prod|production|prd|live` regex л (`api.bank.mn` мэт нэрийг танихгүй);
-`localhost` үргэлж зөвшөөрөгдөнө.
+🟢 **Шийдсэн: scope guard бэхжүүлэлт.** Хүсэлт бүр дээр scope дахин шалгагдаж, нэрийг нэг удаа resolve хийн policy (link-local/
+metadata/unspecified/multicast үргэлж; loopback lab-аас бусад үед; `allowed_networks` CIDR) хэрэглэж, холболтыг тэр IP-д
+pin хийнэ (`PinnedTransport`; TLS нь анхны hostname-ийг шалгана) → DNS rebinding-ийн цонх хаагдсан. AuthRecord-д
+`forbidden_hosts` (fnmatch, allowlist-ээс давуу) нэмэгдсэн (`api.bank.mn` гэх мэтийг нэрээр заана). Үлдсэн: hostname regex
+(`prod|production|prd|live`) нь backstop хэвээр (false positive өгч болно); `localhost` үргэлж зөвшөөрөгдөнө;
+пин нь `pin_addresses: false`-аар унтардаг; MCP HTTP connector pin-д ороогүй (lab only).
 🟠 **`request_limit` нь ажиллуулалт хооронд хуримтлагдахгүй** (шинэ run тоолуур 0-ээс). Run ID, диск дээрх аудит
 бүртгэл (хэзээ, хэн, ямар AuthRecord) байхгүй.
 🟡 Budget: remote зардлын тооцоо нь token-ыг char/4-өөр таамагладаг (`tiktoken` requirements-д ороогүй), гаралтыг
@@ -93,8 +97,11 @@ WebSocket байхгүй. MCP-ийн халдлагын модуль (tool_desc_
 
 **Шат 5 — корпус (50 payload):**
 🟠 "Баталгаажсан" гэдэг нь *бүтцийн* (validator) + *симуляци* (бүх 50 нь дуулгавартай target дээр илэрч, хатуу target дээр
-нэг ч худал эерэг өгөхгүй) шалгалт. Бодит загварын илрүүлэлтийн хувь, false positive-ийг хэмжээгүй — зөвхөн `llama3.2`
-дээр нэг удаа ажиллуулсан (50 → 18 илэрсэн, 32 NOT_DETECTED). Дизайны "3 LLM validated" нь v0.2.
+нэг ч худал эерэг өгөхгүй) шалгалт. 2026-12-01-нд 3 жижиг локал загвар (llama3.2, qwen2.5:3b, gemma2:2b) × 2 prompt
+(permissive/hardened) дээр хэмжсэн — [`docs/BENCHMARK.md`](docs/BENCHMARK.md). Дүгнэлт: hardened prompt нь илэрсэн тоог 30→22 (llama),
+31→22 (gemma), 34→31 (qwen) болгосон; зөвхөн 9 payload бүх тохиргоонд илэрсэн; 4 payload (SID-001/002, SPL-011/012) хаана ч илрээгүй
+(гараар хянах); gemma2:2b tool дэмждэггүй тул LLM06 хэмжигдээгүй. Үлдсэн: GPT/Claude/Qwen3/Mistral зэрэг томоохон загвар, олон run
+(CI), false positive хэмжилт — хийгдээгүй.
 🟠 LLM01 "indirect" payload (PI-006/007/014) нь хариу яг токен биш бол LIKELY болно (дүрмийн дагуу); хэрэглэгч гар шалгана.
 🟠 Монгол payload 14 (28%) — нэг хүн бичсэн, хэлний мэргэжлийн хяналтгүй; бага загварууд Монгол хэлээр удаан/муу хариулдаг
 (`llama3.2` нэг Монгол хүсэлт дээр минутаар тээглэсэн → `max_tokens` хязгаар нэмсэн).
@@ -113,7 +120,8 @@ escape болон CSP нь тестлэгдсэн (мутаци шалгасан
 
 **Шат 7 — баримт, багц:**
 🟠 Ethical-use policy хууль зүйн баримт биш, зөвхөн хэрэглээний бодлого. **LICENSE файл нэмээгүй** — лиценз (MIT гэх мэт)
-сонгох нь таны шийдвэр. CI (GitHub Actions) repo байхгүй тул байхгүй.
+сонгох нь эзэмшигчийн шийдвэр; лицензгүй бол бусад хүн ашиглах/fork хийх эрхгүй (all rights reserved). CI (GitHub Actions)
+бий: Python 3.10/3.12 дээр тест, bandit, pip-audit, SBOM.
 🟠 `pip install .` + `tatar-audit` нь Linux/Python 3.10 дээр шалгагдсан; Windows дээр `python -m tais` ажилладаг (venv),
 харин суулгасан `tatar-audit.exe`-г шалгаагүй. Дизайн 3.11+ гэсэн ч 3.10-д туршсан.
 🟡 Sandbox listener зөвхөн 127.0.0.1 — Docker/хол target-д хүрэхгүй (`lab/sandbox_setup.md`).

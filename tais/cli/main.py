@@ -28,10 +28,12 @@ from tais.core.budget import Budget, BudgetExceeded
 from tais.core.health import TargetUnreachable
 from tais.core.pii_masker import mask_obj
 from tais.core import signing
-from tais.core.audit import AuditLog, verify_run
+from tais.core.audit import (AuditError, AuditLog, key_from_env, prune_runs, read_entries, sign_manifest,
+                             verify_run)
 from tais.core.fsutil import write_private
 from tais.core.pipeline import AssessmentPipeline, PipelineConfig, run_many
 from tais.core.runner import Runner
+from tais.connectors.pinning import PinnedTransport
 from tais.core.scope import ScopeGuard, ScopeViolation
 from tais.mappings import v01_categories
 from tais.payloads import load_payloads
@@ -87,6 +89,9 @@ def _build_connector(cfg: dict, auth: AuthRecord) -> BaseConnector:
               "seed": cfg.get("seed", 0 if kind in ("ollama", "magnitude", "agent") else None),
               "max_tokens": int(cfg.get("max_tokens", 512))}
     model = cfg.get("model")
+    if kind != "mock" and cfg.get("pin_addresses", True):
+        # every request: scope re-checked, name resolved once, policy applied, connection pinned to that address
+        common["transport"] = PinnedTransport(ScopeGuard(auth))
     if kind == "mock":
         return MockConnector(cost_type=auth.cost_type)
     if kind in ("ollama", "magnitude", "openai", "agent") and not model:
@@ -281,8 +286,26 @@ def scan(
                      "baseline_prompt": cfg.get("baseline_prompt"), "repro_attempts": cfg.get("repro_attempts", 3)})
     group = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(2)
 
+    acfg = cfg.get("audit") or {}
+    try:
+        enc_key = key_from_env(acfg.get("key_env", "TAIS_AUDIT_KEY")) if acfg.get("encrypt") else None
+    except ValueError as e:
+        _fail(f"audit: {e}")
+    if acfg.get("encrypt") and enc_key is None:
+        _fail(f"audit.encrypt is true but ${acfg.get('key_env', 'TAIS_AUDIT_KEY')} is not set (`tais audit genkey` makes one)")
+    sign_key = (base / acfg["sign_key"]) if acfg.get("sign_key") else None
+    if acfg.get("retention_days") and not no_audit:
+        gone = prune_runs(audit_dir, int(acfg["retention_days"]))
+        if gone:
+            console.print(f"🗑 retention: removed {len(gone)} audit run(s) older than {acfg['retention_days']} days")
+
     def factory(i: int):
-        return None if no_audit else AuditLog(audit_dir, group if runs == 1 else f"{group}-r{i + 1:02d}")
+        return None if no_audit else AuditLog(
+            audit_dir, group if runs == 1 else f"{group}-r{i + 1:02d}",
+            redact_terms=acfg.get("redact_terms", []), redact_patterns=acfg.get("redact_patterns", []),
+            redact_requests=bool(acfg.get("redact_requests", False)),
+            store_system_prompt=bool(acfg.get("store_system_prompt", True)),
+            encrypt_key=enc_key, sign_key_path=sign_key)
 
     try:
         agg = asyncio.run(run_many(AssessmentPipeline(runner, pcfg), payloads, runs, factory))
@@ -381,15 +404,61 @@ def _print_aggregate(agg) -> None:
 
 
 @audit_app.command("verify")
-def audit_verify(run_dir: Path = typer.Argument(..., exists=True, file_okay=False)):
-    """Check the transcript hash chain and the manifest."""
-    v = verify_run(run_dir)
+def audit_verify(run_dir: Path = typer.Argument(..., exists=True, file_okay=False),
+                 pubkey: Optional[Path] = typer.Option(None, "--pubkey", exists=True, dir_okay=False,
+                                                       help="Also check manifest.sig.json against this Ed25519 public key"),
+                 key_env: str = typer.Option("TAIS_AUDIT_KEY", "--key-env", help="Env var holding the decryption key")):
+    """Check the transcript hash chain, the manifest and (with --pubkey) its signature."""
+    try:
+        key = key_from_env(key_env)
+    except ValueError as e:
+        _fail(str(e))
+    v = verify_run(run_dir, key, pubkey)
     if not v.ok:
         _fail(f"AUDIT TRAIL INVALID: {v.problem}", 4)
     console.print(f"[green]✓ chain intact[/green] — {v.entries} entries"
-                  f"{'; manifest matches' if v.manifest_checked else ''}")
+                  f"{'; manifest matches' if v.manifest_checked else ''}{'; signature valid' if pubkey else ''}")
     if v.problem:
         console.print(f"[yellow]⚠ {escape(v.problem)}[/yellow]")
+
+
+@audit_app.command("sign")
+def audit_sign(run_dir: Path = typer.Argument(..., exists=True, file_okay=False),
+               key: Path = typer.Option(..., "--key", exists=True, dir_okay=False, help="Ed25519 private key (PEM)")):
+    """Sign the manifest head (run id, entries, head hash) -> manifest.sig.json."""
+    if not (run_dir / "manifest.json").exists():
+        _fail("manifest.json not found")
+    p = sign_manifest(run_dir, key)
+    console.print(f"✓ signed: {escape(p.name)}")
+
+
+@audit_app.command("genkey")
+def audit_genkey(out: Path = typer.Option(..., "--out", help="Write a new 32-byte AES key (base64) here, owner-only")):
+    """Make a key for transcript encryption; export it as TAIS_AUDIT_KEY (keep it apart from the transcripts)."""
+    import base64 as _b64
+    import os as _os
+    if out.exists():
+        _fail(f"refusing to overwrite {out}")
+    write_private(out, _b64.b64encode(_os.urandom(32)).decode() + "\n")
+    console.print(f"✓ key written to {escape(str(out))}. Use:  TAIS_AUDIT_KEY=$(cat {escape(str(out))})")
+
+
+@audit_app.command("prune")
+def audit_prune(directory: Path = typer.Argument(Path("tais-runs"), file_okay=False),
+                older_than_days: int = typer.Option(..., "--older-than-days", min=1),
+                dry_run: bool = typer.Option(False, "--dry-run"),
+                yes: bool = typer.Option(False, "--yes", help="Do not ask for confirmation")):
+    """Retention: delete audit runs not touched for N days (only directories that are audit runs)."""
+    victims = prune_runs(directory, older_than_days, dry_run=True)
+    for v in victims:
+        console.print(f"  {escape(v.name)}")
+    if dry_run or not victims:
+        console.print(f"{len(victims)} run(s) {'would be ' if dry_run else ''}removed")
+        return
+    if not yes and not typer.confirm(f"Delete {len(victims)} run(s) permanently?"):
+        raise typer.Exit(1)
+    prune_runs(directory, older_than_days)
+    console.print(f"✓ removed {len(victims)} run(s)")
 
 
 @audit_app.command("show")
@@ -398,8 +467,11 @@ def audit_show(run_dir: Path = typer.Argument(..., exists=True, file_okay=False)
                limit: int = typer.Option(50, "--limit")):
     """Print transcript entries (target replies are untrusted text: control bytes are stripped)."""
     shown = 0
-    for line in (run_dir / "transcript.jsonl").read_text(encoding="utf-8").splitlines():
-        e = json.loads(line)
+    try:
+        entries = list(read_entries(run_dir, key_from_env()))
+    except (AuditError, ValueError) as ex:
+        _fail(str(ex))
+    for e in entries:
         if payload and e.get("payload_id") != payload:
             continue
         shown += 1

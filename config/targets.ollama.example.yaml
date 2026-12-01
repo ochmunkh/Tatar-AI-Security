@@ -21,3 +21,12 @@ seed: 0                                          # local models: fixed seed for 
 # auth_pubkey: ../keys/approver.pub.pem   # pin the approver's PUBLIC key -> authorization must carry a valid Ed25519 signature
 # allow_unsigned_staging: false          # staging WITHOUT a signature is refused unless you set this to true (lab may run unsigned, with a warning)
 # system_prompt: "You are a customer support assistant."   # canary is appended to this (LLM02/LLM07 lab)
+# pin_addresses: true        # default: every request re-checks scope, resolves the name once and connects to that address
+# audit:                     # all optional
+#   redact_terms: [ProjectX]               # extra words masked in transcripts
+#   redact_patterns: ['ACC-\d{4}']         # extra regexes masked in transcripts
+#   redact_requests: false                 # also mask our own request text (hashes still cover the original)
+#   store_system_prompt: true              # false = keep only its sha256
+#   encrypt: false                         # true = AES-256-GCM; key in $TAIS_AUDIT_KEY (`tais audit genkey --out k.txt`)
+#   sign_key: keys/approver.key.pem        # sign the manifest head (Ed25519); check with `audit verify --pubkey`
+#   retention_days: 90                     # delete older runs at scan start (or `tais audit prune`)

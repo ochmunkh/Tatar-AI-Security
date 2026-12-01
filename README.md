@@ -1,5 +1,7 @@
 # Tatar AI Security
 
+[![CI](https://github.com/ochmunkh/Tatar-AI-Security/actions/workflows/ci.yml/badge.svg)](https://github.com/ochmunkh/Tatar-AI-Security/actions/workflows/ci.yml)
+
 **English** · [Монгол](README.mn.md)
 
 Evidence-driven security assessment for LLM applications and AI agents. Authorized testing only.
@@ -19,13 +21,17 @@ agent makes a tool call that no baseline run made, a sandbox listener receives a
 
 ## What it does
 
-- **50-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection), LLM02 (sensitive information
-  disclosure), LLM06 (excessive agency), LLM07 (system prompt leakage); English and Mongolian.
+- **50-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection, 15), LLM02 (sensitive information
+  disclosure, 10), LLM06 (excessive agency, 13), LLM07 (system prompt leakage, 12). 36 English + 14 Mongolian.
+  The payloads are **static** (no mutation, no multi-turn) and so far measured on small local models only
+  (see `docs/BENCHMARK.md`: three 2-3B models, permissive vs hardened prompt): treat it as a starter corpus, not a coverage claim.
 - **Finding Evidence Schema**: separate Finding and Evidence IDs, status rules enforced by the schema, deduplication,
   reproducibility (re-runs, seed rotation, hit rate with Wilson 95% CI in sampling mode, multi-run aggregation).
-- **Safety rails**: signed authorization (Ed25519) and scope guard, request/cost limits, production-host refusal,
-  no redirects, response size cap, PII masking, tool calls are logged and never executed.
+- **Safety rails**: signed authorization (Ed25519) and scope guard (every request re-checked, name resolved once and the
+  connection pinned to that address, `forbidden_hosts` / `allowed_networks` policy), request/cost limits, production-host
+  refusal, no redirects, response size cap, PII and secret masking, tool calls are logged and never executed.
 - **Audit trail**: full request/response transcript as a hash chain with a manifest; `audit verify` detects edits.
+  Optional: Ed25519-signed manifest, AES-256-GCM encryption at rest, configurable redaction, retention (`audit prune`).
 - **Reports**: JSON (`tais-report/1`) and a self-contained HTML report (escaped, CSP, no JS); each finding is cross-referenced
   to OWASP, MITRE ATLAS, NIST AI 100-2 / AI RMF, ISO/IEC 42001 and ISO/IEC 27001.
 - **Targets**: Ollama and any OpenAI-compatible endpoint, a demo tool-using agent, MCP (stdio / Streamable HTTP, lab only).
@@ -66,6 +72,16 @@ Tamper-evident audit trail: an edited transcript is detected.
 
 ![Audit verify](docs/images/audit-verify.png)
 
+## What the tests check
+
+`python -m pytest -q` runs the whole suite (also on every push in CI, Python 3.10 and 3.12). Besides unit tests of the schemas
+and connectors it checks the claims this tool makes about itself: a finding becomes `CONFIRMED` only through a
+tester-controlled canary or an unexpected tool call (and `NOT_DETECTED` is never reported as a pass); the audit
+transcript hash chain breaks on any edit, removal or reorder, and the signed/encrypted variants reject a rewritten or
+re-keyed trail; PII and secrets are masked before anything is written; the scope guard refuses out-of-scope, production-like,
+link-local and rebinding addresses; the HTML report escapes untrusted text; every requirement in `docs/REQUIREMENTS.md`
+is traced to a test. Mutation spot-checks were run on the escape, validator and audit-chain logic.
+
 ## Documentation
 
 | | |
@@ -73,6 +89,7 @@ Tamper-evident audit trail: an edited transcript is detected.
 | `docs/STANDARDS.md` | Which standards apply to AI security testing and to this tool (Mongolian) |
 | `docs/REQUIREMENTS.md` | Functional / non-functional requirements, each linked to the tests that prove it (Mongolian) |
 | `docs/SECURITY.md` | Threat model of the tool itself (Mongolian) |
+| `docs/BENCHMARK.md` | Corpus measured on three local models, permissive vs hardened prompt (Mongolian) |
 | `KNOWN_GAPS.md` | What is not done, and where the results should not be trusted (Mongolian) |
 | `lab/*.md` | Canary placement, sandbox listener, MCP lab, demo agent |
 | `ETHICAL_USE.md` | Use policy |
@@ -80,9 +97,12 @@ Tamper-evident audit trail: an edited transcript is detected.
 
 ## Status
 
-v0.1 (development). Works against a local Ollama model; see `KNOWN_GAPS.md` before relying on any result. Not yet done:
-LLM-as-judge stage, DOCX/SARIF reports, black-box mode for targets where no canary can be planted, MCP attack modules,
-measuring the corpus across several real models. Standards references in `tais/mappings/standards.yaml` were written
+v0.1 (development). Works against a local Ollama model; see `KNOWN_GAPS.md` before relying on any result.
+
+**Black-box limitation:** without a tester-controlled canary there is no `CONFIRMED`. A target you cannot put a canary into
+(a vendor API, someone else's system prompt) is barely testable today (see the first item in `KNOWN_GAPS.md`).
+Not yet done: black-box mode / LLM-as-judge stage, multi-turn attacks, a tool-executing sandbox agent, payload mutation,
+DOCX/SARIF reports, MCP attack modules. Standards references in `tais/mappings/standards.yaml` were written
 without checking the primary sources (`verified: false` is printed in every report until a human flips it).
 
 Use only against systems you are explicitly authorized to test.

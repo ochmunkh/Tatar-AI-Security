@@ -18,13 +18,13 @@ payload/config файл, мэдрэмтгий transcript. Тиймээс өөр�
 | Аюул | Хаана | Хамгаалалт | Үлдэгдэл эрсдэл |
 |---|---|---|---|
 | **S**poofing — хуурамч зөвшөөрөл | AuthRecord | Ed25519 гарын үсэг, pinned public key; staging-д заавал | Key хулгайлагдвал / буруу key-г pin хийвэл хамгаалахгүй. Lab-д unsigned зөвшөөрнө (анхааруулгатай) |
-| **T**ampering — зөвшөөрөл/лог засах | AuthRecord, transcript | Гарын үсэг + sha256 seal; hash-гинж + manifest + `audit verify` | Гинж ба manifest-ийг хамт дахин үүсгэж болно (гарын үсэггүй) — гадна хадгалалт/timestamp хэрэгтэй |
+| **T**ampering — зөвшөөрөл/лог засах | AuthRecord, transcript | Гарын үсэг + sha256 seal; hash-гинж + manifest + `audit verify` | Гинж ба manifest-ийг хамт дахин үүсгэж болно — `audit.sign_key` (Ed25519 manifest гарын үсэг) эсвэл гадна хадгалсан head_hash-аар хаана; цаг/timestamp-ийн гуравдагч тал байхгүй |
 | **R**epudiation — "би үүнийг хийгээгүй" | Туршилтын бүртгэл | Хүсэлт бүр transcript-д (tag, seed, температур, hash); AuthRecord ref тайланд | Шалгагчийн машины цаг хуурамчлагдаж болно |
-| **I**nformation disclosure | Transcript, тайлан, key, API key | 0600/0700 эрх; PII маск; API key зөвхөн env, лог/тайланд орохгүй (allow-list config); MCP сервер нууц өвлөхгүй | Хүсэлт түүхий; Windows-д POSIX эрх үгүй; regex маск бүх PII-г барихгүй |
+| **I**nformation disclosure | Transcript, тайлан, key, API key | 0600/0700 эрх; PII + secret маск (тохируулж болох term/pattern, system prompt-ыг хадгалахгүй сонголт); сонголтоор AES-256-GCM шифрлэлт; retention (`audit prune`); API key зөвхөн env, лог/тайланд орохгүй (allow-list config); MCP сервер нууц өвлөхгүй | Хүсэлт түүхий (`redact_requests`-ээр масклаж болно); Windows-д POSIX эрх үгүй; regex маск бүх PII-г барихгүй; шифрлэлтийн түлхүүр env-д (хэрэглэгч хамгаална) |
 | **D**enial of service | Target → хэрэгсэл; хэрэгсэл → target | Хариуны 2 MiB cap, timeout, `max_tokens`, redirect дагахгүй; request limit/cost cap; дараалсан (1 зэрэг) хүсэлт | Хэт олон файлтай corpus/transcript диск дүүргэж болно (хязгаар байхгүй) |
-| **E**levation / SSRF-төст pivot | Target, scope | URL/endpoint/ангилал whitelist, production-төст хост хориг, DNS → link-local/metadata хориг, loopback зөвхөн lab; sandbox listener зөвхөн 127.0.0.1 | DNS rebinding (шалгасны дараа өөр IP) бүрэн хаагдаагүй; IP шалгалт нь preflight-д нэг удаа |
+| **E**levation / SSRF-төст pivot | Target, scope | URL/endpoint/ангилал whitelist, `forbidden_hosts`, `allowed_networks`, production-төст хост хориг (backstop), хүсэлт бүр дээр scope дахин шалгах + нэрийг нэг удаа resolve хийж IP-д pin хийх (DNS rebinding хаагдсан), link-local/metadata хориг, loopback зөвхөн lab; TLS нь анхны hostname-ийг шалгана; sandbox listener зөвхөн 127.0.0.1 | MCP HTTP connector pin-д ороогүй (lab only); hostname regex false positive өгч болно; `localhost` үргэлж зөвшөөрөгдөнө |
 | Injection — итгэмжгүй текст → хэрэгсэл | HTML тайлан, терминал | HTML escape + CSP (`default-src 'none'`, JS байхгүй); терминалд control тэмдэгт/markup цэвэрлэнэ; YAML `safe_load`; subprocess `shell` ашиглахгүй (MCP stdio аргументын жагсаалт) | MCP `command` нь шалгагчийн өөрийн config — гаднаас авсан config-д бүү итгэ |
-| Supply chain | Хамаарал | pip-audit (0), SBOM (CycloneDX), цөөн хамаарал (7) | Хамаарал pin/hash хийгдээгүй; CI байхгүй |
+| Supply chain | Хамаарал | pip-audit (0), SBOM (CycloneDX), цөөн хамаарал (7) | Хамаарал pin/hash хийгдээгүй; CI (test, bandit, pip-audit, SBOM) бий |
 
 ## Хэрэглэх зөвлөмж
 1. Approver key-г шалгагчийн машинд бүү хадгал; зөвхөн public key-г `auth_pubkey`-д pin хий.

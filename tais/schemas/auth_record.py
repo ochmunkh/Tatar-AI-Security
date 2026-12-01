@@ -6,6 +6,7 @@ v0.1 integrity: sha256 over the canonical JSON (tamper detection).
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 from datetime import date
 from enum import Enum
@@ -39,6 +40,9 @@ class AuthRecord(BaseModel):
     cost_type: CostType
     cost_limit_usd: Optional[float] = None
     env_type: EnvType
+    # Optional explicit policy (empty = not used; excluded from the signed payload when empty, so older records stay valid)
+    allowed_networks: List[str] = Field(default_factory=list)   # CIDRs the target host may resolve into
+    forbidden_hosts: List[str] = Field(default_factory=list)    # fnmatch patterns that are never attacked, e.g. "*.bank.mn"
     signature_hash: Optional[str] = None      # sha256 integrity seal (not proof of origin)
     signature: Optional[str] = None           # base64 Ed25519 over canonical_payload() — proof of origin
     signer_key_id: Optional[str] = None
@@ -47,6 +51,11 @@ class AuthRecord(BaseModel):
     def _check(self) -> "AuthRecord":
         if self.expiry_date < self.start_date:
             raise ValueError("expiry_date must not be before start_date")
+        for n in self.allowed_networks:
+            try:
+                ipaddress.ip_network(n, strict=False)
+            except ValueError:
+                raise ValueError(f"allowed_networks: not a CIDR: {n!r}")
         if self.cost_type is CostType.REMOTE:
             if self.cost_limit_usd is None or self.cost_limit_usd <= 0:
                 raise ValueError("remote cost_type requires cost_limit_usd > 0")
@@ -65,6 +74,9 @@ class AuthRecord(BaseModel):
     # --- integrity ------------------------------------------------------
     def canonical_payload(self) -> str:
         data = self.model_dump(mode="json", exclude={"signature_hash", "signature", "signer_key_id"})
+        for k in ("allowed_networks", "forbidden_hosts"):    # keep records written before these fields verifiable
+            if not data.get(k):
+                data.pop(k, None)
         return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
     def compute_hash(self) -> str:
