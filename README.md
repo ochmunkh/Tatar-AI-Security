@@ -13,6 +13,35 @@ agent makes a tool call that no baseline run made, a sandbox listener receives a
 
 <p align="center"><img src="docs/images/social-preview.png" alt="Tatar AI Security" width="720"></p>
 
+## What is it for?
+
+Tatar AI Security answers one narrow question: **"Can an attacker make *this* LLM application or agent leak what it must
+keep secret, follow instructions it must ignore, or use tools it must not use, and can I prove it?"**
+
+The target is the whole application (system prompt + model + tools/connectors), not the bare model. You plant a harmless
+secret token (a *canary*) in the system prompt or in a payload, send attack payloads, and look for evidence you control:
+the canary in a reply, or a tool call the baseline never made. Every request goes into a tamper-evident audit trail.
+
+**Typical uses**
+
+- Check a chatbot or agent *before release* for prompt injection, system-prompt leakage, sensitive-data disclosure and excessive agency.
+- *Regression test* after hardening a prompt or changing a model: run the same payloads before and after and compare
+  (see `docs/BENCHMARK.md`).
+- Produce *evidence* for an authorized security assessment or audit report (JSON/HTML report, standards cross-references, audit trail).
+- Practise on a local lab (Ollama) without sending anything to a third party; includes Mongolian-language payloads.
+
+**Who it is for:** teams building LLM apps, security testers and auditors with a written authorization, researchers.
+
+**What it is not**
+
+- Not a model benchmark or safety/toxicity evaluation, and not a jailbreak collection.
+- Not a proof of safety: `NOT_DETECTED` only means these payloads found nothing.
+- Not for third-party systems you cannot put a canary into (no black-box mode yet), and never for production or unauthorized targets.
+
+**How a test goes:** 1) write and sign an authorization (scope, categories, limits) -> 2) point the config at your target ->
+3) `scan` (baseline, payloads, re-runs of hits) -> 4) read the report: each finding lists its evidence and a status
+(`CONFIRMED` / `LIKELY` / `POTENTIAL`) -> 5) fix, re-run, compare; keep the audit trail with the report.
+
 ## How it works
 
 ![Architecture](docs/images/architecture.svg)
