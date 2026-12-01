@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- KNOWN_GAPS: English summary at the top; note that adaptive results depend on the attacker model.
 - **License:** MIT `LICENSE` restored (anyone may use, fork and build on the project).
 - **`tais init`:** writes a sealed localhost-only lab authorization and config in one command (first scan in about three minutes); README gets a "Why TAIS?" section; stale parts of KNOWN_GAPS and the changelog synced with the 0.2/0.3 features.
 - Dev tool lower bounds raised (pip-audit, bandit, pytest, cyclonedx-bom) to match the lock file.

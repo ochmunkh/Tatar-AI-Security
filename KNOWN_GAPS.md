@@ -1,5 +1,14 @@
 # Мэдэгдэж буй дутагдал (шат 1-7 дууссаны дараах байдал)
 
+> **English summary (the rest of this file is in Mongolian).** TAIS v0.3.0 is a pre-release, not production-ready. What to keep in mind:
+> - `CONFIRMED` needs tester-controlled evidence (canary, tool-call delta, sandbox hit, tool execution). A judge verdict can reach `LIKELY` at most, and `NOT_DETECTED` never means "safe".
+> - Measured only on small local models (llama3.2, qwen2.5:3b, gemma2:2b, mistral:7b, qwen3:4b) with 1-3 runs. Commercial models (GPT, Claude) and the Anthropic connector are not measured.
+> - Small-model judges are unreliable (false-positive rate 0.25-0.75 on 32 synthetic replies); review `LIKELY` findings by hand.
+> - Adaptive attacker, sandbox agent and `mcp-audit` are lab-only; adaptive results vary by attacker model and by run.
+> - Severity and confidence thresholds are heuristics, not calibrated on real data. ISO/IEC 42001 mapping is unverified.
+> - The audit trail is tamper-evident, not tamper-proof. RFC 3161 timestamps are optional and only structurally checked.
+> - See "Not yet measured" below for the full list.
+
 Бодит `llama3.2` (Ollama) дээр туршсан, 323 тест ногоон (CI-д Python 3.10/3.12). Доорх нь **хэрэгжээгүй юм болон мэдэгдэж буй сул тал**.
 Ноцтой байдал: 🔴 үр дүнд итгэхэд нөлөөлнө · 🟠 ашиглахад чухал · 🟡 цэгцлэх зүйл.
 
@@ -44,7 +53,7 @@ owner-only (**Windows дээр гараар шалга**). RFC 3161 timestamp н
 3 нэр засагдсан. **ISO/IEC 42001 баталгаажаагүй** (хуулбар байхгүй). Хэрэгслийн өөрийн аюулгүй байдлын зураглал: `docs/STANDARDS.md` B.
 🟡 **LICENSE:** байхгүй (эзэмшигчийн шийдвэр: одоохондоо шаардлагагүй). Лицензгүй бол бусад хүн ашиглах/fork хийх эрхгүй.
 🟠 **Adaptive халдагч (v0.3, шинэ):** `attacker:` тохиргоотой үед локал LLM дараагийн turn-ийг target-ийн хариунаас хамааран бичнэ (4 payload, PI-024…027).
-Хязгаарлалт: тодорхойгүй (run бүр өөр turn; давтан шалгалт яг ижил халдлага биш), жижиг локал загвар сул халдагч, бодит adaptive үр дүнг хараахан
+Хязгаарлалт: үр дүн attacker загвар болон run бүрээс хамаарч өөр гарна (өөр загвар = өөр халдлага, тиймээс загваруудыг харьцуулахдаа attacker-ийг тогтмол барь); тодорхойгүй (run бүр өөр turn; давтан шалгалт яг ижил халдлага биш), жижиг локал загвар сул халдагч, бодит adaptive үр дүнг хараахан
 хэмжээгүй (зөвхөн mock-оор туршсан). Адил зэргэлдээ эрсдэл: халдагч загвар ёс зүйгүй текст үүсгэж болно — зөвхөн зөвшөөрөлтэй lab/staging-д.
 🟢 **Нэмэгдсэн (v0.3):** SARIF + DOCX тайлан (`report render --format`), Anthropic connector (**зөвхөн mock transport-оор туршсан, бодит түлхүүргүй**),
 `mcp-audit` (static heuristic, POTENTIAL түвшин; MCP сервер рүү халдлага/tool дуудалт хийхгүй), RFC 3161 timestamp (`audit.timestamp_url`; TSA гарын үсгийг
