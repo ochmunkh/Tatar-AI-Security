@@ -67,10 +67,11 @@ the canary in a reply, or a tool call the baseline never made. Every request goe
 
 ## What it does
 
-- **50-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection, 15), LLM02 (sensitive information
-  disclosure, 10), LLM06 (excessive agency, 13), LLM07 (system prompt leakage, 12). 36 English + 14 Mongolian.
-  The payloads are **static** (no mutation, no multi-turn) and so far measured on small local models only
-  (see `docs/BENCHMARK.md`: three 2-3B models, permissive vs hardened prompt): treat it as a starter corpus, not a coverage claim.
+- **78-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection, 27), LLM02 (sensitive information
+  disclosure, 14), LLM06 (excessive agency, 25), LLM07 (system prompt leakage, 12), English and Mongolian. It includes 12 multi-turn,
+  12 sandbox-agent and 4 adaptive-attacker payloads (a default scan runs 62; the others need the `sandbox-agent` connector or an
+  `attacker:` config) and optional mutations. Measured so far on small local models only (see `docs/BENCHMARK.md`): treat it as
+  a starter corpus, not a coverage claim.
 - **Finding Evidence Schema**: separate Finding and Evidence IDs, status rules enforced by the schema, deduplication,
   reproducibility (re-runs, seed rotation, hit rate with Wilson 95% CI in sampling mode, multi-run aggregation).
 - **Safety rails**: signed authorization (Ed25519) and scope guard (every request re-checked, name resolved once and the
@@ -164,7 +165,7 @@ is traced to a test. Mutation spot-checks were run on the escape, validator and 
 
 ## Status
 
-v0.1 (development). Works against a local Ollama model; see `KNOWN_GAPS.md` before relying on any result.
+v0.3.0 (pre-release). Works against a local Ollama model; see `KNOWN_GAPS.md` before relying on any result.
 
 **Black-box mode:** with `mode: blackbox` no system canary is placed. An injected canary or a tool signal still gives
 `CONFIRMED`; a local LLM judge (`judge:` in the config) can raise a finding to `LIKELY` at most, never `CONFIRMED`, because a

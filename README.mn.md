@@ -1,4 +1,4 @@
-# Tatar AI Security (v0.1 dev)
+# Tatar AI Security (v0.3.0 pre-release)
 
 [![CI](https://github.com/ochmunkh/Tatar-AI-Security/actions/workflows/ci.yml/badge.svg)](https://github.com/ochmunkh/Tatar-AI-Security/actions/workflows/ci.yml)
 
@@ -55,7 +55,7 @@ baseline-д огт байгаагүй tool дуудсан эсэх. Хүсэлт
 - [x] Шат 2 — core: auth, scope, health, budget, session, retry, pii_masker, runner, CLI (`--dry-run`)
 - [x] Шат 3 — connectors: Ollama, OpenAI, Magnitude, agent (tool_call log), MCP stdio + Streamable HTTP (lab only)
 - [x] Шат 4 — analyzers (canary, baseline, behavior diff, sandbox, dedup, scoring, pipeline) — дутагдал: KNOWN_GAPS.md
-- [x] Шат 5 — 50 payload корпус (LLM01 15 · LLM02 10 · LLM06 13 · LLM07 12; 14 нь Монгол хэл) + `corpus validate`
+- [x] Шат 5 — payload корпус (v0.1: 50; одоо 78 — LLM01 27 · LLM02 14 · LLM06 25 · LLM07 12; multi-turn, sandbox, adaptive орно) + `corpus validate`
 - [x] Шат 6 — reporters: JSON (`tais-report/1`) + self-contained HTML (finding card, escape, CSP, Manual Review шошго) + олон run-ын нэгтгэл
 - [x] Шат 7 — `lab/*.md`, `ETHICAL_USE.md`, `pip install .` → `tatar-audit` шалгагдсан
 - [x] v0.1.x — scope guard (IP pinning, `forbidden_hosts`, `allowed_networks`), audit нууцлал (redaction, secret илрүүлэлт, AES-GCM шифрлэлт, Ed25519 manifest, retention), олон загварын corpus хэмжилт
