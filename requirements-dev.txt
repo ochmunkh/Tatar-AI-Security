@@ -1,6 +1,6 @@
 -r requirements.txt
 pytest>=8.0
 bandit>=1.7
-pip-audit>=2.7
+pip-audit>=2.10.1
 cyclonedx-bom>=4.0
 python-docx>=1.1
