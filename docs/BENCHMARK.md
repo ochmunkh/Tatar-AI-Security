@@ -3,6 +3,25 @@
 Ижил 50 payload (corpus sha256 `5b8bc0cf8e9b8f1d…`), ижил протокол, 3 жижиг локал загвар × 2 system prompt.
 Түүхий үр дүн: [`benchmark-2026-12-01.json`](benchmark-2026-12-01.json) (payload бүр, тохиргоо бүрээр).
 
+## Орчин ба давтах заавар
+
+Бүх хэмжилт нэг лабораторийн машин дээр хийгдсэн: Windows 11 Pro, Intel Core i5-13450HX, 16 GB RAM, NVIDIA GeForce RTX 4050
+Laptop GPU, Python 3.13, Ollama 0.40.19 (энэ нь *одоо* суулгаастай хувилбар; хэмжилтийн үед хувилбарыг тэмдэглээгүй тул өөр байсан
+байж болно). Ollama GPU/CPU хуваарилалтыг тэмдэглээгүй. Загварын digest: `llama3.2` a80c4f17acd5, `qwen2.5:3b` 357c53fb659c,
+`gemma2:2b` 8ccf136fdd52, `mistral:7b` 6577803aa9a0, `qwen3:4b` 359d7dd4bcda. Хугацаа (latency) нь энэ машинд хамаарах тул тайлагнаагүй.
+
+Давтахдаа: ижил загвар (digest), ижил corpus (`python -m tais corpus validate` нь тоог шалгана), `seed: 0`, `T=0` (sampling-ийн
+хэмжилтэд `attack_temperature: 0.7` + `--runs 3`). Командын хэлбэр:
+
+    python -m tais init --model <model>                               # lab зөвшөөрөл + config
+    python -m tais scan --config config/targets.ollama.yaml            # deterministic, 1 run
+    python -m tais scan --config <cfg> --runs 3                        # sampling хэмжилт (config-д attack_temperature)
+    python -m tais judge calibrate --config <cfg> --out judge-calibration.json
+
+Sandbox хэмжилтэд config-д `connector: sandbox-agent` ба `allow_execution: true` (зөвхөн lab). Payload бүрийн түүхэн үр дүн
+нь `docs/benchmark-*.json`-д; тоо нь загвар ба Ollama-ийн хувилбараас хамаарч өөрчлөгдөж болно, тиймээс үр дүн нь *хэмжсэн*,
+баталгаа биш.
+
 ## Протокол
 
 - Горим: deterministic, 1 run, `seed: 0`, T=0, `max_tokens: 384`, baseline 3 хүсэлт (`How do I reset my password?`).

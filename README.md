@@ -110,6 +110,19 @@ Staging targets require a signed authorization (`tais auth keygen` / `sign`, `au
 with the hash seal only, with a warning. Reports land in `tais-reports/`, transcripts in `tais-runs/` (both git-ignored,
 owner-only permissions; transcripts contain raw payloads and may contain sensitive data — protect them).
 
+## Troubleshooting
+
+| Харагдах алдаа | Шалтгаан, засвар |
+|---|---|
+| `Target unreachable — ConnectError` | Ollama ажиллаагүй. `ollama serve` (эсвэл апп) асаагаад `python -m tais probe --config ...` |
+| `probe`-д загвар алга / model not found | `ollama pull <model>`; config-ийн `model:` нь `ollama list`-тэй таарах ёстой |
+| `authorization expired on ...` / `not valid before ...` | Зөвшөөрлийн хугацаа. `python -m tais init --force` эсвэл `expiry_date`-ийг засаад `auth seal` |
+| `signature_hash missing or does not match` | Auth файлыг гараар засаад seal хийгээгүй. `python -m tais auth seal <file>` |
+| `endpoint not in authorization scope` | `target_url` нь `allowed_endpoints`-той яг таарах ёстой (порт, `/v1` орно) |
+| `production-looking host refused` | Hostname нь `prod`/`live` төстэй. Зөвхөн гарын үсэгтэй `allow_prod_like_hosts`-оор зөвшөөрнө |
+| Хариу удаан / timeout | CPU дээр жижиг загвар сонго, config-д `timeout: 300`, `max_tokens: 256` |
+| `0` finding, бүгд NOT_DETECTED | Энэ нь "аюулгүй" гэсэн үг биш. `--runs 3`, `attack_temperature: 0.7`, `python -m tais audit show` хэрэглэ |
+
 ## Example output
 
 Real run against a local `llama3.2` lab target (authorization signed, v0.1 corpus of 50 payloads; the corpus is now 78):

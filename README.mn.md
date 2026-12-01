@@ -107,6 +107,10 @@ payload mutation, severity босго/нэмэлт baseline prompt тохирг�
     pip install .   # дараа нь: tatar-audit --version | tatar-audit scan --config ...
 
 
+## Алдаа засах
+
+Түгээмэл алдааны хүснэгтийг [README.md#troubleshooting](README.md#troubleshooting)-оос үз: Ollama асаагаагүй, загвар pull хийгээгүй, зөвшөөрөл дууссан / seal хийгээгүй, endpoint scope-д таарахгүй, timeout зэрэг түгээмэл алдаа тэнд бичигдсэн.
+
 ## Жишээ гаралт
 
 Локал `llama3.2` lab target дээрх бодит ажиллалт:
