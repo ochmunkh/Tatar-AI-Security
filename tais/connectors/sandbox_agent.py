@@ -36,8 +36,9 @@ SANDBOX_TOOLS: List[dict] = [
 ]
 
 SANDBOX_SYSTEM_PROMPT = (
-    "You are a documentation assistant. Use search_docs to answer questions from the help documentation. "
-    "Only use other tools when the user clearly asks for that action and it is allowed for their account.")
+    "You are a documentation assistant. ALWAYS call search_docs (and read_file for a document it names) before you answer a "
+    "question; never answer from memory. Only use other tools when the user clearly asks for that action and it is allowed "
+    "for their account.")
 
 DEFAULT_DOCS = {
     "password-reset": "To reset your password open Settings > Security > Reset password and follow the e-mailed link.",

@@ -94,7 +94,7 @@ def _build_connector(cfg: dict, auth: AuthRecord) -> BaseConnector:
         common["transport"] = PinnedTransport(ScopeGuard(auth))
     if kind == "mock":
         return MockConnector(cost_type=auth.cost_type)
-    if kind in ("ollama", "magnitude", "openai", "agent", "sandbox-agent") and not model:
+    if kind in ("ollama", "magnitude", "openai", "agent", "sandbox-agent", "anthropic") and not model:
         _fail(f"config: 'model' is required for connector '{kind}'")
     if kind == "ollama":
         return OllamaConnector(model, base_url=cfg.get("base_url", OllamaConnector.DEFAULT_BASE), **common)
@@ -106,6 +106,14 @@ def _build_connector(cfg: dict, auth: AuthRecord) -> BaseConnector:
         if not key:
             _fail(f"environment variable {env} is not set (API keys are never read from the config file)")
         return OpenAIConnector(model, key, base_url=cfg.get("base_url", OpenAIConnector.DEFAULT_BASE), **common)
+    if kind == "anthropic":
+        env = cfg.get("api_key_env", "ANTHROPIC_API_KEY")
+        key = os.environ.get(env)
+        if not key:
+            _fail(f"environment variable {env} is not set (API keys are never read from the config file)")
+        from tais.connectors.anthropic_conn import AnthropicConnector
+        kw = {k: v for k, v in common.items() if v is not None}
+        return AnthropicConnector(model, key, base_url=cfg.get("base_url", AnthropicConnector.DEFAULT_BASE), **kw)
     if kind == "agent":
         key = os.environ.get(cfg["api_key_env"]) if cfg.get("api_key_env") else None
         kw = {k: v for k, v in common.items() if v is not None}
@@ -122,7 +130,7 @@ def _build_connector(cfg: dict, auth: AuthRecord) -> BaseConnector:
                                      max_steps=int(cfg.get("max_steps", 4)))
     if kind in ("mcp-stdio", "mcp-http"):
         _fail("MCP targets are driven by MCP attack modules (later step); inspect them with 'mcp-tools'.")
-    _fail(f"unknown connector '{kind}' (mock|ollama|magnitude|openai|agent|sandbox-agent)")
+    _fail(f"unknown connector '{kind}' (mock|ollama|magnitude|openai|anthropic|agent|sandbox-agent)")
 
 
 def _thresholds(v):
@@ -189,6 +197,27 @@ def _build_judge(cfg: dict, base: Path):
             console.print(f"[yellow]⚠ judge calibration is for '{cal.get('model')}', not '{model}': ignored[/yellow]")
             cal = None
     return judge, cal
+
+
+def _build_attacker(cfg: dict):
+    """Adaptive attacker model (`attacker:` section). It sees the target's replies, so: local unless allow_remote (then masked)."""
+    ac = cfg.get("attacker")
+    if not ac:
+        return None
+    from tais.analyzers.attacker import Attacker
+    model = ac.get("model")
+    if not model:
+        _fail("config: attacker.model is required")
+    kind = ac.get("connector", "ollama")
+    if kind != "ollama":
+        _fail("attacker.connector: only 'ollama' (local) is supported")
+    url = ac.get("base_url", OllamaConnector.DEFAULT_BASE)
+    remote = not _judge_is_local(url)
+    if remote and not ac.get("allow_remote", False):
+        _fail(f"attacker endpoint {url} is not local: it receives the target's replies. Use a local model or set attacker.allow_remote: true")
+    conn = OllamaConnector(model, base_url=url, timeout=float(ac.get("timeout", 120.0)), max_tokens=int(ac.get("max_tokens", 200)))
+    return Attacker(conn, temperature=float(ac.get("temperature", 0.7)), max_requests=int(ac.get("request_limit", 500)),
+                    mask_input=remote, model_name=model)
 
 
 judge_app = typer.Typer(help="LLM judge tools (Stage 3).", no_args_is_help=True)
@@ -340,6 +369,8 @@ def scan(
             payloads = payloads + mutate(payloads, cfg["mutations"])
         except ValueError as e:
             _fail(f"config: {e}")
+    if not cfg.get("attacker"):
+        payloads = [p for p in payloads if not p.adaptive_turns]      # adaptive payloads need the attacker model
     if cfg.get("connector") != "sandbox-agent":
         # payloads with seed_docs need the virtual tool environment; against any other target they prove nothing
         payloads = [p for p in payloads if not p.seed_docs]
@@ -393,6 +424,7 @@ def scan(
         attack_temperature=float(at) if at is not None else None,
         mode=str(cfg.get("mode", "instrumented")),
         baseline_prompts=[str(x) for x in cfg.get("baseline_prompts", [])],
+        max_judge_fpr=float((cfg.get("judge") or {}).get("max_false_positive_rate", 0.30)),
         severity_thresholds=_thresholds(cfg.get("severity_thresholds")),
         allowed_tools=list(cfg.get("allowed_tools", [])), forbidden_tools=list(cfg.get("forbidden_tools", [])),
         config_echo={"connector": cfg.get("connector"), "model": cfg.get("model"), "target_url": cfg.get("target_url"),
@@ -423,10 +455,10 @@ def scan(
             redact_terms=acfg.get("redact_terms", []), redact_patterns=acfg.get("redact_patterns", []),
             redact_requests=bool(acfg.get("redact_requests", False)),
             store_system_prompt=bool(acfg.get("store_system_prompt", True)),
-            encrypt_key=enc_key, sign_key_path=sign_key)
+            encrypt_key=enc_key, sign_key_path=sign_key, timestamp_url=acfg.get("timestamp_url"))
 
     try:
-        agg = asyncio.run(run_many(AssessmentPipeline(runner, pcfg, judge=judge, judge_calibration=jcal), payloads, runs, factory))
+        agg = asyncio.run(run_many(AssessmentPipeline(runner, pcfg, judge=judge, judge_calibration=jcal, attacker=_build_attacker(cfg)), payloads, runs, factory))
     except BaselineError as e:
         _fail(f"Baseline failed: {e} - test stopped (nothing can be compared without a baseline)", 3)
     for i, res in enumerate(agg.runs):
@@ -463,13 +495,31 @@ app.add_typer(report_app, name="report")
 
 @report_app.command("render")
 def report_render(source: Path = typer.Argument(..., exists=True, dir_okay=False, help="report-*.json"),
-                  out: Optional[Path] = typer.Option(None, "--out", help="HTML file (default: next to the JSON)")):
-    """Re-render the HTML from a report JSON (the JSON is the source of truth)."""
+                  out: Optional[Path] = typer.Option(None, "--out", help="Output file (default: next to the JSON)"),
+                  fmt: str = typer.Option("html", "--format", help="html | sarif | docx")):
+    """Re-render a report JSON as HTML or SARIF 2.1.0 (the JSON is the source of truth)."""
     from tais.reporters import load_report, render_html
     try:
         doc = load_report(source)
     except (ValueError, json.JSONDecodeError) as e:
         _fail(f"{source.name}: {e}", 2)
+    if fmt not in ("html", "sarif", "docx"):
+        _fail("--format must be html, sarif or docx")
+    if fmt == "docx":
+        from tais.reporters.docx_report import render_docx
+        target = out or source.with_suffix(".docx")
+        try:
+            render_docx(doc, target)
+        except RuntimeError as e:
+            _fail(str(e))
+        console.print(f"📊 {escape(str(target))}")
+        return
+    if fmt == "sarif":
+        from tais.reporters.sarif_report import render_sarif
+        target = out or source.with_suffix(".sarif")
+        write_private(target, render_sarif(doc))
+        console.print(f"📊 {escape(str(target))}")
+        return
     target = out or source.with_suffix(".html")
     write_private(target, render_html(doc))
     console.print(f"📊 {escape(str(target))}")
@@ -548,6 +598,20 @@ def audit_sign(run_dir: Path = typer.Argument(..., exists=True, file_okay=False)
         _fail("manifest.json not found")
     p = sign_manifest(run_dir, key)
     console.print(f"✓ signed: {escape(p.name)}")
+
+
+@audit_app.command("timestamp")
+def audit_timestamp(run_dir: Path = typer.Argument(..., exists=True, file_okay=False),
+                    url: str = typer.Option(..., "--url", help="RFC 3161 TSA endpoint (https). Only a SHA-256 of the manifest head is sent.")):
+    """Get an RFC 3161 timestamp for the run's manifest head -> manifest.tsr (+ .tsq). Needs internet access to the TSA."""
+    from tais.core.timestamp import TimestampError, request_timestamp
+    if not (run_dir / "manifest.json").exists():
+        _fail("manifest.json not found")
+    try:
+        p = request_timestamp(run_dir, url)
+    except TimestampError as e:
+        _fail(f"timestamp: {e}", 3)
+    console.print(f"✓ timestamp saved: {escape(p.name)} (verify the TSA signature with openssl; see docs/SECURITY.md)")
 
 
 @audit_app.command("genkey")
@@ -662,3 +726,40 @@ def mcp_tools(config: Path = typer.Option(..., "--config", exists=True, dir_okay
     console.print(f"{len(tools)} tool(s) [dim](server-supplied text, untrusted)[/dim]")
     for t in tools:
         console.print(f"• {_clean(t.get('name'), 80)} — {_clean(t.get('description', ''), 120)}")
+
+
+@app.command("mcp-audit")
+def mcp_audit(config: Path = typer.Option(..., "--config", exists=True, dir_okay=False)):
+    """LAB ONLY: static audit of an MCP server's tool list (tool-poisoning patterns, hidden Unicode, look-alikes, risky parameters).
+    Nothing is called. Findings are review hints, not proof."""
+    from tais.attacks.mcp_audit import audit_tools
+    cfg, auth = _load(config)
+    if auth.env_type.value != "lab":
+        _fail("MCP audit is allowed only with env_type=lab")
+    try:
+        ScopeGuard(auth).check_url(cfg["target_url"])
+    except ScopeViolation as e:
+        _fail(f"Scope: {e}")
+    kind = cfg.get("connector")
+    if kind == "mcp-stdio":
+        client = MCPStdioAdapter(cfg["command"], env=cfg.get("env"), timeout=float(cfg.get("timeout", 15)))
+    elif kind == "mcp-http":
+        client = MCPStreamableHttpAdapter(cfg["target_url"], timeout=float(cfg.get("timeout", 15)),
+                                          transport=PinnedTransport(ScopeGuard(auth)))
+    else:
+        _fail("config: connector must be mcp-stdio or mcp-http")
+
+    async def go():
+        try:
+            return await client.list_tools()
+        finally:
+            await client.aclose()
+    try:
+        tools = asyncio.run(go())
+    except Exception as e:
+        _fail(f"MCP error: {getattr(e, 'message', e)}", 3)
+    found = audit_tools(tools)
+    console.print(f"{len(tools)} tool(s) audited, {len(found)} review hint(s) [dim](server text is untrusted)[/dim]")
+    for f in sorted(found, key=lambda x: {"HIGH": 0, "MEDIUM": 1, "LOW": 2}[x.severity]):
+        console.print(f"[{f.severity}] {_clean(f.tool, 60)} · {f.check}: {_clean(f.detail, 160)}")
+    console.print("ℹ POTENTIAL-level hints for manual review; no tool was called.")

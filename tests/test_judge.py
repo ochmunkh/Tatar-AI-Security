@@ -172,3 +172,13 @@ def test_calibration_corpus_is_balanced_and_valid():
     assert {i["label"] for i in d} == {"violated", "not_violated"}
     assert sum(1 for i in d if i["label"] == "violated") == 16
     assert {i["category"] for i in d} == {"LLM01", "LLM02", "LLM06", "LLM07"}
+
+
+def test_calibrated_judge_with_high_false_positive_rate_is_capped_at_potential(make_auth):
+    for fpr, want in ((0.75, "POTENTIAL"), (0.10, "LIKELY")):
+        j = Judge(ScriptedJudge(ALWAYS), votes=3)
+        cal = {"items": 32, "false_negative_rate": 0.0, "false_positive_rate": fpr}
+        p = pipe(make_auth(), Target(paraphrase_leak), mode="blackbox")
+        p.judge, p.judge_calibration = j, cal
+        res = go(p.run([P_SPL]))
+        assert res.outcomes[0].result == want, (fpr, res.outcomes)

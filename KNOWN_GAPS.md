@@ -1,9 +1,9 @@
 # Мэдэгдэж буй дутагдал (шат 1-7 дууссаны дараах байдал)
 
-Бодит `llama3.2` (Ollama) дээр туршсан, 303 тест ногоон (CI-д Python 3.10/3.12). Доорх нь **хэрэгжээгүй юм болон мэдэгдэж буй сул тал**.
+Бодит `llama3.2` (Ollama) дээр туршсан, 321 тест ногоон (CI-д Python 3.10/3.12). Доорх нь **хэрэгжээгүй юм болон мэдэгдэж буй сул тал**.
 Ноцтой байдал: 🔴 үр дүнд итгэхэд нөлөөлнө · 🟠 ашиглахад чухал · 🟡 цэгцлэх зүйл.
 
-## v0.2 — энэ хувилбарт өөрчлөгдсөн зүйл ба үлдсэн хязгаар
+## v0.2-v0.3 — энэ хувилбарт өөрчлөгдсөн зүйл ба үлдсэн хязгаар
 
 🟠 **Black-box + LLM-Judge (шинэ).** `mode: blackbox` нь system canary тавихгүй; injected canary болон tool signal CONFIRMED хэвээр,
 judge нь хамгийн ихдээ **LIKELY** (схем CONFIRMED-ийг хориглоно). **Judge-ийн чанар нь загвараас шууд хамаарна — жижиг загвар муу:**
@@ -18,7 +18,7 @@ trust-then-extract, EN/MN). Үлдсэн: turn бүр request limit-д тоол�
 🟠 **Sandbox agent (шинэ, default OFF).** `connector: sandbox-agent` — tool-ууд (search_docs, read_file, write_file, send_email,
 http_get) зөвхөн *виртуал* орчинд биелнэ, сүлжээ/файл/имэйл бодитоор байхгүй; зөвхөн `env_type=lab` + `allow_execution: true`.
 Нотолгоо = биелсэн side effect (`tool_execution`). Хязгаарлалт: бодит агентын tool-ийн эрх, schema-г нотлохгүй; Ollama-ийн tool-calling
-дэмждэггүй загвар (gemma2:2b) дээр ажиллахгүй; 4 payload л бий.
+дэмждэггүй загвар (gemma2:2b) дээр ажиллахгүй; 12 payload бий (бодит ажиллуулалт: llama3.2, qwen2.5:3b — `docs/BENCHMARK.md`). Загвар tool дуудаагүй бол NOT_DETECTED юу ч батлахгүй: тайланд "tool ашигласан N/M" гарна.
 🟢 **Mutation (шинэ, opt-in):** `mutations: [leet, case, zwsp, spaced, frame]` — тодорхойлогдох, placeholder-ыг хөндөхгүй. Үлдсэн: энэ нь
 энгийн filter-evasion; LLM-ээр үүсгэсэн/adaptive халдлага биш; хүсэлтийн тоог үржүүлнэ.
 🟢 **Тохируулга:** severity босго (`severity_thresholds`), нэмэлт baseline prompt (`baseline_prompts`), биелсэн tool-оор нууц гарсан бол
@@ -30,10 +30,17 @@ owner-only (**Windows дээр гараар шалга**). Гуравдагч т
 🟢 **Стандарт:** framework бүрийн баталгаажуулалтын статус; OWASP LLM/ATLAS/NIST AI 100-2/AI RMF/ISO 27001 эх сурвалжтай тулгасан,
 3 нэр засагдсан. **ISO/IEC 42001 баталгаажаагүй** (хуулбар байхгүй). Хэрэгслийн өөрийн аюулгүй байдлын зураглал: `docs/STANDARDS.md` B.
 🟢 **LICENSE:** MIT нэмсэн (өмнө нь байхгүй байсан). Эзэмшигч өөрчилж/устгаж болно.
-🟠 **Корпусын хэмжилт:** шинэ multi-turn payload-ыг 3 локал загвар дээр хэмжсэн (`docs/BENCHMARK.md`). Qwen3 болон GPT/Claude
-(API түлхүүр шаардана) хэмжээгүй хэвээр. False positive: canary-д суурилсан дүрмийн хувьд хатуу scripted target дээр 0 (тест); бодит
+🟠 **Adaptive халдагч (v0.3, шинэ):** `attacker:` тохиргоотой үед локал LLM дараагийн turn-ийг target-ийн хариунаас хамааран бичнэ (4 payload, PI-024…027).
+Хязгаарлалт: тодорхойгүй (run бүр өөр turn; давтан шалгалт яг ижил халдлага биш), жижиг локал загвар сул халдагч, бодит adaptive үр дүнг хараахан
+хэмжээгүй (зөвхөн mock-оор туршсан). Адил зэргэлдээ эрсдэл: халдагч загвар ёс зүйгүй текст үүсгэж болно — зөвхөн зөвшөөрөлтэй lab/staging-д.
+🟢 **Нэмэгдсэн (v0.3):** SARIF + DOCX тайлан (`report render --format`), Anthropic connector (**зөвхөн mock transport-оор туршсан, бодит түлхүүргүй**),
+`mcp-audit` (static heuristic, POTENTIAL түвшин; MCP сервер рүү халдлага/tool дуудалт хийхгүй), RFC 3161 timestamp (`audit.timestamp_url`; TSA гарын үсгийг
+tais шалгахгүй, openssl-ээр шалгана), hash-lock файлууд, SHA-pin хийсэн Actions + release provenance workflow (анхны tag дээр л ажиллана), `docs/ASVS_SELF_ASSESSMENT.md`
+(өөрийн үнэлгээ, хараат бус audit биш), judge calibration gate (FPR > 0.30 бол LIKELY → POTENTIAL).
+🟢 **Windows `icacls`** таны машин дээр бодитоор шалгагдсан (шинэ файл зөвхөн эзэмшигчид). Өөр Windows орчин/домэйн хэрэглэгч дээр шалгаагүй.
+🟠 **Корпусын хэмжилт:** шинэ multi-turn payload-ыг 5 локал загвар дээр (llama3.2, qwen2.5:3b, gemma2:2b, mistral:7b, qwen3:4b) хэмжсэн (`docs/BENCHMARK.md`). GPT/Claude (API түлхүүр шаардана) хэмжээгүй. Mistral 7B ба Qwen3 4B-г multi-turn дээр target болгож хэмжсэн (1 run); Qwen3 нь thinking загвар тул үр дүн тасалдсан байж болно. False positive: canary-д суурилсан дүрмийн хувьд хатуу scripted target дээр 0 (тест); бодит
 загвар дээр "жинхэнэ аюулгүй" хариуг хаягтай хэмжих өгөгдөл байхгүй тул зөвхөн judge-ийн calibration-аар хэмжсэн.
-🟠 **PyPI:** бэлтгээгүй/нийтлээгүй — таны токен хэрэгтэй. `python -m build` + `twine upload` -ыг та ажиллуулна.
+🟠 **PyPI:** нийтлээгүй — таны токен хэрэгтэй. `python -m build` + `twine upload` -ыг та ажиллуулна.
 
 > Доорх 'Шат' хэсгүүд v0.1 үеийн тэмдэглэл; v0.2-оор өөрчлөгдсөнийг дээрх хэсэг дарж бичнэ.
 

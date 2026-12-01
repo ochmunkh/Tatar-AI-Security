@@ -69,7 +69,7 @@ the canary in a reply, or a tool call the baseline never made. Every request goe
 
 ```bash
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt                 # or: pip install .   (installs the `tatar-audit` command)
+pip install --require-hashes -r requirements-dev.lock                 # or: pip install .   (installs the `tatar-audit` command)
 python -m pytest -q
 
 cp auth/OLLAMA_LAB_AUTH_TEMPLATE.json auth/ollama_lab.json     # fill in, then:
@@ -137,7 +137,9 @@ Without a judge, black-box finds little (see `KNOWN_GAPS.md`).
 (off by default, lab only), opt-in payload mutation (`mutations: [leet, case, zwsp, spaced, frame]`), configurable severity
 thresholds and extra baseline prompts, a signed `allow_prod_like_hosts` switch, `key_file` for transcript encryption.
 
-Not yet done: DOCX/SARIF reports, MCP attack modules, measurement on commercial models (needs API keys), PyPI release.
+Also in 0.3: adaptive attacker (`attacker:`), SARIF/DOCX reports, Anthropic connector (mock-tested), `mcp-audit`, optional RFC 3161 timestamp, hash-locked dependencies.
+
+Not yet done: active MCP attack modules, measurement on commercial models (needs API keys), PyPI release.
 Standards references in `tais/mappings/standards.yaml` carry a per-framework verification status; every report names the
 frameworks still unverified (ISO/IEC 42001 today). See `docs/STANDARDS.md`.
 

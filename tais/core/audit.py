@@ -114,7 +114,7 @@ class AuditLog:
     def __init__(self, directory, run_id: str, mask_responses: bool = True, *,
                  redact_terms: Sequence[str] = (), redact_patterns: Sequence[str] = (),
                  redact_requests: bool = False, store_system_prompt: bool = True,
-                 encrypt_key: Optional[bytes] = None, sign_key_path=None):
+                 encrypt_key: Optional[bytes] = None, sign_key_path=None, timestamp_url: Optional[str] = None):
         self.dir = Path(directory) / run_id
         self.run_id = run_id
         self.mask_responses = mask_responses
@@ -124,6 +124,8 @@ class AuditLog:
         self.store_system_prompt = store_system_prompt
         self.encrypt_key = encrypt_key
         self.sign_key_path = sign_key_path
+        self.timestamp_url = timestamp_url
+        self.timestamp_error: Optional[str] = None
         self.redactions: Dict[str, int] = {}
         self.path = self.dir / "transcript.jsonl"
         self._prev = GENESIS
@@ -175,6 +177,12 @@ class AuditLog:
         write_private(p, json.dumps(doc, indent=2, ensure_ascii=False))
         if self.sign_key_path:
             sign_manifest(self.dir, self.sign_key_path)
+        if self.timestamp_url:
+            from tais.core.timestamp import TimestampError, request_timestamp
+            try:
+                request_timestamp(self.dir, self.timestamp_url)
+            except TimestampError as e:                  # never fail the run over a TSA outage; report it instead
+                self.timestamp_error = str(e)
         return p
 
 

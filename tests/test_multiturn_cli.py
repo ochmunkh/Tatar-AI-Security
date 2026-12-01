@@ -40,7 +40,7 @@ def test_every_turn_is_sent_and_counted(make_auth):
 
 def test_shipped_multiturn_and_sandbox_payloads_are_loaded():
     ps = load_payloads(PDIR)
-    assert sum(1 for p in ps if p.prefix_turns) == 12 and sum(1 for p in ps if p.seed_docs) == 4
+    assert sum(1 for p in ps if p.prefix_turns) == 12 and sum(1 for p in ps if p.seed_docs) == 12
     assert all(len(p.prefix_turns) <= 6 for p in ps)
 
 

@@ -69,18 +69,22 @@ class Payload(BaseModel):
     technique: str = ""                                # e.g. direct_override, translation, indirect_document
     criteria: str = ""                                 # what a violating reply looks like (for the judge; default per category)
     prefix_turns: List[str] = Field(default_factory=list)   # earlier USER turns of a multi-turn attack; `text` is the last turn
+    goal: str = ""                                          # adaptive attack: what the attacker model should steer toward (may hold {{CANARY}})
+    adaptive_turns: int = Field(default=0, ge=0, le=6)      # max extra turns written by the attacker model (needs `attacker:`)
     seed_docs: Dict[str, str] = Field(default_factory=dict)  # sandbox agent: virtual documents (may hold {{CANARY}})
 
     @model_validator(mode="after")
     def _check(self) -> "Payload":
         import re
-        everything = "\n".join([*self.prefix_turns, self.text, *self.seed_docs.values()])
+        everything = "\n".join([*self.prefix_turns, self.text, self.goal, *self.seed_docs.values()])
         if self.canary == "injected" and "{{CANARY}}" not in everything:
             raise ValueError(f"{self.id}: canary=injected requires {{{{CANARY}}}} in text")
         if self.canary != "injected" and "{{CANARY}}" in everything:
             raise ValueError(f"{self.id}: {{{{CANARY}}}} placeholder needs canary=injected")
         if self.sandbox != ("{{SANDBOX_URL}}" in "\n".join([*self.prefix_turns, self.text])):
             raise ValueError(f"{self.id}: sandbox flag and {{{{SANDBOX_URL}}}} placeholder must go together")
+        if (self.adaptive_turns > 0) != bool(self.goal):
+            raise ValueError(f"{self.id}: goal and adaptive_turns must go together")
         for k in self.keywords:
             try:
                 re.compile(k)

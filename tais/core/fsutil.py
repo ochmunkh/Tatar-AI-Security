@@ -13,12 +13,13 @@ def restrict_windows_acl(path) -> bool:
     not claim the file is private then."""
     if os.name != "nt":
         return False
-    import subprocess
+    import subprocess  # nosec B404 - fixed argument list, no shell, absolute system path
     user = os.environ.get("USERNAME")
     if not user:
         return False
     try:
-        r = subprocess.run(["icacls", str(path), "/inheritance:r", "/grant:r", f"{user}:(F)"],
+        exe = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "icacls.exe")
+        r = subprocess.run([exe, str(path), "/inheritance:r", "/grant:r", f"{user}:(F)"],      # nosec B603
                            capture_output=True, timeout=15)
         return r.returncode == 0
     except (OSError, subprocess.SubprocessError):

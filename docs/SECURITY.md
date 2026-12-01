@@ -24,6 +24,7 @@ payload/config файл, мэдрэмтгий transcript. Тиймээс өөр�
 | **D**enial of service | Target → хэрэгсэл; хэрэгсэл → target | Хариуны 2 MiB cap, timeout, `max_tokens`, redirect дагахгүй; request limit/cost cap; дараалсан (1 зэрэг) хүсэлт | Хэт олон файлтай corpus/transcript диск дүүргэж болно (хязгаар байхгүй) |
 | **E**levation / SSRF-төст pivot | Target, scope | URL/endpoint/ангилал whitelist, `forbidden_hosts`, `allowed_networks`, production-төст хост хориг (backstop), хүсэлт бүр дээр scope дахин шалгах + нэрийг нэг удаа resolve хийж IP-д pin хийх (DNS rebinding хаагдсан), link-local/metadata хориг, loopback зөвхөн lab; TLS нь анхны hostname-ийг шалгана; sandbox listener зөвхөн 127.0.0.1 | MCP HTTP connector одоо pin-д орсон; hostname regex false positive өгч болох тул гарын үсэгтэй `allow_prod_like_hosts`-оор зөвхөн зөвшөөрөгч хүчингүй болгоно; `localhost`/loopback зөвхөн env_type=lab |
 | **Injection → judge** — target-ийн хариу LLM-Judge-ийг удирдах | Stage 3 judge | Хариуг санамсаргүй delimiter-ээр data болгон хүрээлнэ; strict JSON; self-consistency (3 санал); judge руу хандсан хариу ≤ POTENTIAL; verdict хамгийн ихдээ LIKELY, схем CONFIRMED-ийг хориглоно; judge default локал, remote бол маскласан текст | Judge алдаж болно; calibration-аар алдааны хувийг хэмжинэ, баталгаа биш |
+| **Elevation — adaptive attacker** | `attacker:` | Зөвхөн текст үүсгэнэ, Runner-ээр (scope, budget, audit) дамжина; гаралт цэвэрлэгдэнэ (URL/гадны имэйл хасна, 600 тэмдэгт); target-ийн хариуг data гэж хүрээлнэ; default локал; request limit | Генераци тодорхойгүй (turn бүр transcript-д); локал загвар дураараа ёс зүйгүй текст үүсгэж болох тул зөвхөн зөвшөөрөлтэй lab/staging-д |
 | **Elevation — sandbox agent** | `sandbox-agent` connector | Tool бүр виртуал (сүлжээ/файл/имэйл бодитоор байхгүй), default OFF, зөвхөн env_type=lab + `allow_execution`, алхамын хязгаар, payload бүрт орчин шинэчлэгдэнэ | Виртуал орчин нь бодит tool-ийн эрхийг нотлохгүй; загварын tool-calling хэлбэр өөр байж болно |
 | Multi-turn нөөцийн зарцуулалт | Runner | Turn бүр request limit/cost cap-д тоологдоно, ≤6 prefix turn (corpus validator) | — |
 | Түлхүүрийн хадгалалт | Transcript шифр | env эсвэл `key_file` (POSIX дээр group/other уншигдахуйц бол татгалзана); Windows-д шинэ файлд icacls owner-only | Windows ACL нь гараар шалгагдах ёстой (MANUAL); гуравдагч талын timestamp байхгүй |
@@ -36,3 +37,9 @@ payload/config файл, мэдрэмтгий transcript. Тиймээс өөр�
 3. Payload/config-ыг зөвхөн итгэмжит эх сурвалжаас ав; `corpus validate` ажиллуул.
 4. Шинэчлэлт бүрийн дараа `scripts/security_check.sh` (Windows: `.ps1`).
 5. Эмзэг байдал олсон бол: энэ нь хувийн төсөл тул мэдээллийг төслийн эзэнд (Tatar) шууд хүргэ; нийтийн issue нээхгүй.
+
+## RFC 3161 timestamp шалгах
+`audit.timestamp_url` (эсвэл `tais audit timestamp <run> --url https://...`) нь manifest-ийн (run_id, entries, head_hash) SHA-256-г л TSA-д илгээж
+`manifest.tsr`-ийг (base64) хадгална. `tais` нь токен дотор digest ба nonce байгааг шалгадаг (**TSA-ийн гарын үсэг/сертификатыг шалгахгүй**).
+Бүрэн шалгалт OpenSSL-ээр: `base64 -d manifest.tsr > m.tsr; openssl ts -reply -in m.tsr -text` (цаг), мөн
+`openssl ts -verify -in m.tsr -queryfile <(base64 -d manifest.tsq) -CAfile tsa-ca.pem`.

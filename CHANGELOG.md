@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0] — unreleased
+
+- **Adaptive attacker** (`attacker:` local LLM writes the next turn; sanitised, bounded, stops at the goal) + 4 payloads.
+- **Sandbox agent:** 12 payloads; report states how many payloads actually used a tool; real runs on two local models.
+- **Reports and connectors:** SARIF and DOCX (`report render --format`), Anthropic Messages connector (mock-tested only),
+  `mcp-audit` static review of MCP tool lists.
+- **Audit:** optional RFC 3161 timestamp of the manifest head (`audit.timestamp_url`, `audit timestamp`).
+- **Judge:** calibration gate caps a judge with a false-positive rate above 0.30 at POTENTIAL.
+- **Supply chain:** hash-locked requirements (`requirements*.lock`, CI installs with `--require-hashes`), pinned release provenance workflow.
+- **Docs:** ASVS 4.0.3 self-assessment; benchmarks for Mistral 7B / Qwen3 4B targets, sandbox runs.
+
 ## [0.2.0] — 2026-12-01
 
 - **Stage 3 LLM-Judge and black-box mode:** strict JSON verdicts, random delimiters, self-consistency votes, local-only unless

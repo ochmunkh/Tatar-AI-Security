@@ -5,6 +5,6 @@ cd "$(dirname "$0")/.."
 echo "== tests";            python -m pytest -q
 echo "== corpus";           python -m tais corpus validate
 echo "== bandit (SAST)";    python -m bandit -q -r tais -ll          # -ll = fail on Medium+; Low findings are reviewed by hand
-echo "== pip-audit (deps)"; python -m pip_audit -r requirements.txt
+echo "== pip-audit (deps)"; python -m pip_audit -r requirements.lock
 echo "== SBOM (CycloneDX)"; mkdir -p tais-reports && python -m cyclonedx_py environment -o tais-reports/sbom.cdx.json && echo "tais-reports/sbom.cdx.json"
 echo "ALL CHECKS PASSED"

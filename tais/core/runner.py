@@ -34,6 +34,7 @@ class PayloadResult:
     session_id: str
     response: Response                                   # the LAST reply
     responses: List[Response] = field(default_factory=list)   # every turn's reply (multi-turn); [response] otherwise
+    texts: List[str] = field(default_factory=list)            # every user turn actually sent (incl. attacker-written ones)
 
 
 @dataclass
@@ -135,19 +136,30 @@ class Runner:
         return await self.send_turns([text], kind, payload_id, category, tag)
 
     async def send_turns(self, texts: Sequence[str], kind: str = "attack", payload_id: Optional[str] = None,
-                         category: str = "", tag: str = ""):
+                         category: str = "", tag: str = "", follow_up=None, max_extra: int = 0):
         """A (multi-turn) conversation in ONE fresh session: each user turn is sent with the full history, including the
         target's own earlier replies. Every turn counts against the request limit and is logged. A failed turn ends the
         conversation and is returned as the error (nothing is evaluated from a half-finished conversation)."""
         sess = self.sessions.new_session(kind)
         replies: List[Response] = []
-        for i, text in enumerate(texts):
-            t = tag if len(texts) == 1 else f"{tag}.t{i + 1}"
+        sent: List[str] = list(texts)
+        multi = len(texts) > 1 or max_extra > 0
+        queue = list(texts)
+        i = 0
+        while queue:
+            text = queue.pop(0)
+            t = f"{tag}.t{i + 1}" if multi else tag
             resp, err = await self._send_in(sess, text, kind, payload_id, category, t)
             if err:
                 return None, err
             replies.append(resp)
-        return PayloadResult(payload_id or "", category, sess.session_id, replies[-1], replies), None
+            i += 1
+            if not queue and follow_up is not None and i < len(texts) + max_extra:
+                nxt = await follow_up([(m.role, m.content) for m in sess.history], resp)
+                if nxt:                                     # attacker-written turn; None = stop
+                    queue.append(nxt)
+                    sent.append(nxt)
+        return PayloadResult(payload_id or "", category, sess.session_id, replies[-1], replies, sent), None
 
     async def run(self, payloads: Sequence[Payload],
                   on_result: Optional[Callable[[PayloadResult], None]] = None) -> RunResult:
