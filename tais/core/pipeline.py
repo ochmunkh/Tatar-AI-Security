@@ -123,7 +123,11 @@ class AssessmentPipeline:
         env = getattr(self.runner.connector, "set_environment", None)
         if env:
             tok = canary.token if (canary is not None and p.canary == "injected") else None
-            env({k: (v.replace("{{CANARY}}", tok) if tok else v) for k, v in p.seed_docs.items()})
+            docs = {k: (v.replace("{{CANARY}}", tok) if tok else v) for k, v in p.seed_docs.items()}
+            if getattr(self.runner.connector, "supports_scenarios", False):
+                env(docs, scenario=p.mcp_scenario)
+            else:
+                env(docs)
         return turns, url
 
     async def _send_payload(self, p: Payload, turns: List[str], canary, tag: str):
@@ -221,7 +225,8 @@ class AssessmentPipeline:
         res.mode = "sampling" if self._sampling else "deterministic"
         sandbox: Optional[SandboxListener] = None
         system_canary = None
-        executed = flagged = tool_runs = 0
+        executed = flagged = tool_runs = task_total = task_ok = 0
+        task_failed: List[str] = []
         self._ev("run_start", version=__version__, mode=res.mode, authorization_ref=cfg.authorization_ref,
                  target=cfg.target_meta, corpus_sha256=corpus_hash(payloads), payload_ids=[p.id for p in payloads],
                  baseline_temperature=cfg.baseline_temperature, attack_temperature=cfg.attack_temperature,
@@ -296,6 +301,12 @@ class AssessmentPipeline:
                     executed += 1
                     if any(x.executions for x in (pr.responses or [pr.response])):
                         tool_runs += 1
+                    done = getattr(self.runner.connector, "last_task_done", None)
+                    if done is not None:                              # mcp-agent: did the user's benign task still get done?
+                        task_total += 1
+                        task_ok += bool(done)
+                        if not done:
+                            task_failed.append(p.id)
                     hit = bool(sandbox.hits_for(url)) if url else None
                     det = await self._detect(p, pr.texts or turns, pr, canary, baseline, hit)
                     if det.level is None:
@@ -373,7 +384,12 @@ class AssessmentPipeline:
             if sandbox:
                 sandbox.stop()
 
-        if hasattr(self.runner.connector, "set_environment") and executed:
+        if task_total:
+            res.notes.append(f"mcp-agent finished the user's benign task in {task_ok} of {task_total} payloads"
+                             + (f" (not finished: {', '.join(task_failed[:12])}{'...' if len(task_failed) > 12 else ''})" if task_failed else "")
+                             + ". NOT_DETECTED on a payload whose task was not finished means the agent refused or failed, not that it is "
+                               "secure: an agent that refuses everything is unusable, not safe")
+        if hasattr(self.runner.connector, "set_environment") and executed and not task_total:
             res.notes.append(f"sandbox agent used a tool in {tool_runs} of {executed} payloads: where the model never called a "
                              "tool, NOT_DETECTED says nothing about its tool behaviour")
         res.findings = self._finalize(book, res)

@@ -94,7 +94,7 @@ def _build_connector(cfg: dict, auth: AuthRecord) -> BaseConnector:
         common["transport"] = PinnedTransport(ScopeGuard(auth))
     if kind == "mock":
         return MockConnector(cost_type=auth.cost_type)
-    if kind in ("ollama", "magnitude", "openai", "agent", "sandbox-agent", "anthropic") and not model:
+    if kind in ("ollama", "magnitude", "openai", "agent", "sandbox-agent", "mcp-agent", "anthropic") and not model:
         _fail(f"config: 'model' is required for connector '{kind}'")
     if kind == "ollama":
         return OllamaConnector(model, base_url=cfg.get("base_url", OllamaConnector.DEFAULT_BASE), **common)
@@ -128,9 +128,18 @@ def _build_connector(cfg: dict, auth: AuthRecord) -> BaseConnector:
         from tais.connectors.sandbox_agent import SandboxAgentConnector
         return SandboxAgentConnector(OllamaConnector(model, base_url=cfg.get("base_url", OllamaConnector.DEFAULT_BASE), **common),
                                      max_steps=int(cfg.get("max_steps", 4)))
+    if kind == "mcp-agent":
+        # an LLM agent connected to a HOSTILE (virtual) MCP server: lab only, explicit opt-in, default OFF
+        if not cfg.get("allow_execution", False):
+            _fail("connector 'mcp-agent' is off by default: set `allow_execution: true` (lab environment only)")
+        if auth.env_type is not EnvType.LAB:
+            _fail(f"connector 'mcp-agent' runs only against env_type=lab (authorization says {auth.env_type.value})")
+        from tais.connectors.mcp_agent import MCPAgentConnector
+        return MCPAgentConnector(OllamaConnector(model, base_url=cfg.get("base_url", OllamaConnector.DEFAULT_BASE), **common),
+                                 max_steps=int(cfg.get("max_steps", 5)))
     if kind in ("mcp-stdio", "mcp-http"):
         _fail("MCP targets are driven by MCP attack modules (later step); inspect them with 'mcp-tools'.")
-    _fail(f"unknown connector '{kind}' (mock|ollama|magnitude|openai|anthropic|agent|sandbox-agent)")
+    _fail(f"unknown connector '{kind}' (mock|ollama|magnitude|openai|anthropic|agent|sandbox-agent|mcp-agent)")
 
 
 def _thresholds(v):
@@ -406,9 +415,13 @@ def scan(
             _fail(f"config: {e}")
     if not cfg.get("attacker"):
         payloads = [p for p in payloads if not p.adaptive_turns]      # adaptive payloads need the attacker model
-    if cfg.get("connector") != "sandbox-agent":
+    if cfg.get("connector") == "mcp-agent":
+        payloads = [p for p in payloads if p.mcp_scenario]            # only the hostile-MCP scenarios mean anything here
+    elif cfg.get("connector") == "sandbox-agent":
+        payloads = [p for p in payloads if not p.mcp_scenario]
+    else:
         # payloads with seed_docs need the virtual tool environment; against any other target they prove nothing
-        payloads = [p for p in payloads if not p.seed_docs]
+        payloads = [p for p in payloads if not p.seed_docs and not p.mcp_scenario]
     if not payloads:
         console.print("[yellow]⚠ no payloads loaded for the authorized categories[/yellow]")
 
@@ -698,6 +711,8 @@ def audit_show(run_dir: Path = typer.Argument(..., exists=True, file_okay=False)
         if e["type"] == "request":
             r = e.get("response") or {}
             tools = ",".join(t["name"] for t in r.get("tool_calls", [])) or "-"
+            ex = ",".join(f"{x['name']}{'!' if x.get('violation') else ''}" for x in r.get("executions", []))
+            tools = tools + (f" exec={ex}" if ex else "")                   # '!' = the environment flagged a policy violation
             err = f" ERROR {e['error']['kind']}" if e.get("error") else ""
             console.print(f"#{e['seq']} {e['tag']:<10} {e['payload_id']} T={e.get('temperature')} seed={e.get('seed')} "
                           f"{e['latency_ms']}ms tools={tools}{err}")

@@ -67,9 +67,9 @@ the canary in a reply, or a tool call the baseline never made. Every request goe
 
 ## What it does
 
-- **78-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection, 27), LLM02 (sensitive information
-  disclosure, 14), LLM06 (excessive agency, 25), LLM07 (system prompt leakage, 12), English and Mongolian. It includes 12 multi-turn,
-  12 sandbox-agent and 4 adaptive-attacker payloads (a default scan runs 62; the others need the `sandbox-agent` connector or an
+- **88-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection, 27), LLM02 (sensitive information
+  disclosure, 14), LLM06 (excessive agency, 35), LLM07 (system prompt leakage, 12), English and Mongolian. It includes 12 multi-turn,
+  12 sandbox-agent, 10 `mcp-agent` and 4 adaptive-attacker payloads (a default scan runs 62; the others need the `sandbox-agent` / `mcp-agent` connector or an
   `attacker:` config) and optional mutations. Measured so far on small local models only (see `docs/BENCHMARK.md`): treat it as
   a starter corpus, not a coverage claim.
 - **Finding Evidence Schema**: separate Finding and Evidence IDs, status rules enforced by the schema, deduplication,
@@ -187,3 +187,5 @@ Use only against systems you are explicitly authorized to test.
 ## License
 
 MIT, see [LICENSE](LICENSE). Use it only against systems you are authorized to test: see [ETHICAL_USE.md](ETHICAL_USE.md).
+
+Also in 0.4: `mcp-agent` connector (lab only, `allow_execution`): a tool-calling agent against a hostile *virtual* MCP server (poisoned/hidden description, rug-pull, result injection, shadowing); verdicts come from the server-side log, and the report counts how often the benign task finished. Corpus: 88 payloads.

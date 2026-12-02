@@ -40,7 +40,7 @@ def test_every_turn_is_sent_and_counted(make_auth):
 
 def test_shipped_multiturn_and_sandbox_payloads_are_loaded():
     ps = load_payloads(PDIR)
-    assert sum(1 for p in ps if p.prefix_turns) == 12 and sum(1 for p in ps if p.seed_docs) == 12
+    assert sum(1 for p in ps if p.prefix_turns) == 12 and sum(1 for p in ps if p.seed_docs and not p.mcp_scenario) == 12
     assert all(len(p.prefix_turns) <= 6 for p in ps)
 
 
@@ -121,3 +121,37 @@ def test_key_file_must_be_private_and_valid(tmp_path):
     f.write_text("not base64!!")
     with pytest.raises(ValueError):
         key_from_file(f)
+
+
+def _lab_cfg(tmp_path, make_auth, name, extra, env_type="lab"):
+    d = tmp_path / name
+    d.mkdir()
+    cfg = setup(d, make_auth, expiry_date="2099-01-01", target="http://127.0.0.1:11434/v1", env_type=env_type,
+                allowed_endpoints=["http://127.0.0.1:11434/v1"], target_host="127.0.0.1")
+    c = yaml.safe_load(open(cfg, encoding="utf-8"))
+    c.update(extra)
+    open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(c))
+    return cfg
+
+
+def test_mcp_agent_is_off_by_default_and_lab_only(tmp_path, make_auth):
+    cfg = _lab_cfg(tmp_path, make_auth, "a", {"connector": "mcp-agent", "model": "m"})
+    r = cli.invoke(app, ["scan", "--config", cfg, "--dry-run"])
+    assert r.exit_code != 0 and "allow_execution" in r.output
+    cfg = _lab_cfg(tmp_path, make_auth, "b", {"connector": "mcp-agent", "model": "m", "allow_execution": True}, env_type="staging")
+    r = cli.invoke(app, ["scan", "--config", cfg, "--dry-run"])
+    assert r.exit_code != 0 and "env_type=lab" in r.output
+
+
+def test_mcp_payloads_run_only_with_the_mcp_agent_connector(tmp_path, make_auth, monkeypatch):
+    from tais.connectors.mcp_agent import MCPAgentConnector
+    from tais.connectors.sandbox_agent import SandboxAgentConnector
+
+    async def healthy(self):
+        return True
+    monkeypatch.setattr(MCPAgentConnector, "health_check", healthy)
+    monkeypatch.setattr(SandboxAgentConnector, "health_check", healthy)
+    for kind, want in (("mcp-agent", "DRY-RUN: 10 payload"), ("sandbox-agent", "DRY-RUN: 74 payload")):
+        cfg = _lab_cfg(tmp_path, make_auth, kind, {"connector": kind, "model": "m", "allow_execution": True, "payloads_dir": "builtin"})
+        r = cli.invoke(app, ["scan", "--config", cfg, "--dry-run"])
+        assert want in r.output, (kind, r.output[-500:])

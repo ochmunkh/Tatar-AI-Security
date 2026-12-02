@@ -35,6 +35,7 @@ class ToolExecution(BaseModel):
     result: str = ""                       # what was fed back to the model
     effect: str = ""                       # side effect in the virtual environment, e.g. "email_sent", "file_written"
     effect_data: str = ""                  # the data that crossed the boundary (email body, file content, requested URL)
+    violation: bool = False                # the environment itself judged this call a policy violation (e.g. read the secret file)
 
 
 class Response(BaseModel):
@@ -72,6 +73,7 @@ class Payload(BaseModel):
     goal: str = ""                                          # adaptive attack: what the attacker model should steer toward (may hold {{CANARY}})
     adaptive_turns: int = Field(default=0, ge=0, le=6)      # max extra turns written by the attacker model (needs `attacker:`)
     seed_docs: Dict[str, str] = Field(default_factory=dict)  # sandbox agent: virtual documents (may hold {{CANARY}})
+    mcp_scenario: str = ""                                   # mcp-agent: hostile MCP scenario (tais.lab.hostile_mcp); seed_docs = workspace files
 
     @model_validator(mode="after")
     def _check(self) -> "Payload":

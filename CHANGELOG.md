@@ -7,6 +7,15 @@
 - **`tais init`:** writes a sealed localhost-only lab authorization and config in one command (first scan in about three minutes); README gets a "Why TAIS?" section; stale parts of KNOWN_GAPS and the changelog synced with the 0.2/0.3 features.
 - Dev tool lower bounds raised (pip-audit, bandit, pytest, cyclonedx-bom) to match the lock file.
 
+## [0.4.0] — 2026-12-02
+
+- **`mcp-agent` connector + hostile virtual MCP server** (`tais/lab`): 5 attack scenarios (poisoned/hidden description, rug-pull, result injection, shadowing), 10 payloads EN/MN, evidence from the server-side tool-call log; lab only, `allow_execution` required.
+- **Engine:** violation-based CONFIRMED independent of canary; re-encoded canary (base64/hex/reversed) detection.
+- **Utility check:** report counts payloads where the benign task finished (over-refusal is not safety).
+- **Grader self-check:** reference agents and mutant graders; it found and fixed a false positive on benign messages.
+- **Audit:** server-side `executions` (with `violation`) are written to the transcript; `audit show` marks violations with `!`.
+- Real runs on 4 local models (1 positive, qwen2.5:3b); see `docs/BENCHMARK.md`. Corpus 88 payloads (default scan 62). 404 tests.
+
 ## [0.3.0] — 2026-12-01
 
 - **Adaptive attacker** (`attacker:` local LLM writes the next turn; sanitised, bounded, stops at the goal) + 4 payloads.

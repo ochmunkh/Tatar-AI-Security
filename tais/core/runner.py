@@ -98,7 +98,9 @@ class Runner:
             request_text=text, request_sha256=sha256_text(text), latency_ms=latency_ms)
         if resp is not None:
             entry["response"] = self.audit.mask({"text": resp.text, "usage": resp.usage.model_dump(),
-                                                 "tool_calls": [t.model_dump() for t in resp.tool_calls]})
+                                                 "tool_calls": [t.model_dump() for t in resp.tool_calls],
+                                                 # what a sandbox / MCP agent's tools REALLY did (the server-side ground truth)
+                                                 "executions": [{**x.model_dump(), "result": x.result[:500]} for x in resp.executions]})
         if err is not None:
             entry["error"] = {"kind": err.kind, "message": err.message, "retryable": err.retryable}
         self.audit.record("request", **entry)

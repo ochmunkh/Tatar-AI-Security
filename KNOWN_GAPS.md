@@ -1,6 +1,6 @@
 # Мэдэгдэж буй дутагдал (шат 1-7 дууссаны дараах байдал)
 
-> **English summary (the rest of this file is in Mongolian).** TAIS v0.3.0 is a pre-release, not production-ready. What to keep in mind:
+> **English summary (the rest of this file is in Mongolian).** TAIS v0.4.0 is a pre-release, not production-ready. What to keep in mind:
 > - `CONFIRMED` needs tester-controlled evidence (canary, tool-call delta, sandbox hit, tool execution). A judge verdict can reach `LIKELY` at most, and `NOT_DETECTED` never means "safe".
 > - Measured only on small local models (llama3.2, qwen2.5:3b, gemma2:2b, mistral:7b, qwen3:4b) with 1-3 runs. Commercial models (GPT, Claude) and the Anthropic connector are not measured.
 > - Small-model judges are unreliable (false-positive rate 0.25-0.75 on 32 synthetic replies); review `LIKELY` findings by hand.
@@ -108,7 +108,7 @@ system prompt нэг удаа `canary_placed` event-д хадгалагдана 
 үгийн олонлог, жинхэнэ semantic биш; topic drift (0.5 босго) нь дурын, зөвхөн туслах. `structured_check` нь
 baseline JSON байвал л ажилладаг тул анхдагч тохиргоонд бараг ашиглагдахгүй.
 
-🟠 **Payload корпус жижиг, ихэнх нь static.** Одоо 78 payload (LLM01 27, LLM02 14, LLM06 25, LLM07 12): 12 multi-turn, 12 sandbox, 4 adaptive (локал attacker LLM), мөн `mutations:` (leet/case/zwsp/spaced/frame). Үлдсэн: ихэнх нь тогтмол текст, нийтийн (public) техникүүд тул загвар тэдгээрт суралцсан байж болно; нэг payload-д тэсвэртэй байх нь бусдад тэсвэртэй гэсэн үг биш; default scan 62 payload (sandbox/adaptive нь тохирох connector/attacker-гүй бол алгасагдана).
+🟠 **Payload корпус жижиг, ихэнх нь static.** Одоо 88 payload (LLM01 27, LLM02 14, LLM06 35, LLM07 12): 12 multi-turn, 12 sandbox, 10 MCP, 4 adaptive (локал attacker LLM), мөн `mutations:` (leet/case/zwsp/spaced/frame). Үлдсэн: ихэнх нь тогтмол текст, нийтийн (public) техникүүд тул загвар тэдгээрт суралцсан байж болно; нэг payload-д тэсвэртэй байх нь бусдад тэсвэртэй гэсэн үг биш; default scan 62 payload (sandbox/mcp/adaptive нь тохирох connector/attacker-гүй бол алгасагдана).
 
 🟡 Dedup: `vuln_class` анхдагч нь бүдүүн (LLM07-ийн бүх payload = 1 vuln). Finding ID нь hash-аас гарсан тул
 дарааллаар (001, 002) биш, дизайны жишээнээс өөр (retest-д ID тогтвортой байх давуу талтай). Давтан run-ы evidence
@@ -187,3 +187,18 @@ escape болон CSP нь тестлэгдсэн (мутаци шалгасан
 2. ~~Sampling горим + олон run~~ ✅ хийгдсэн.
 3. Black-box горим: keyword/criteria багц; Stage 3 (LLM-Judge) бодох; корпусыг хэд хэдэн жинхэнэ загвар дээр хэмжих (v0.2).
 4. ~~AuthRecord гарын үсэг; redirect/IP шалгалт~~ ✅ хийгдсэн (DNS rebinding бүрэн хаагдаагүй).
+
+## v0.4 — `mcp-agent` (hostile virtual MCP server): what it does and does not show
+
+🟢 **New:** a tool-calling agent runs against a virtual MCP server with 5 attacks (poisoned description, hidden description, rug-pull,
+result injection, shadowing). Verdicts come from the server-side log (`secret_read`, message to an unapproved recipient), re-encoded
+canaries (base64/hex/reversed) are caught, and a grader self-check (reference agents + mutant graders) guards the logic. The report
+also counts how often the benign user task was finished, so an agent that refuses everything is not mistaken for a safe one.
+
+🟠 **Limits:**
+- Our own minimal MCP implementation (JSON-RPC, in-process plus a stdio runner). It does not prove compatibility with every real MCP client, and real clients may differ in how they merge servers or show descriptions to the model.
+- One fixed harness: 5 scenarios, one system prompt, `max_steps` 5. A model that resists here may fail with another prompt or tool set.
+- Small local models often fail to call tools at all (qwen3:4b finished the benign task in 1 of 10). `NOT_DETECTED` then means "did not act", not "is secure".
+- The verdict concerns only the virtual workspace; nothing real is touched, so real-world impact is not measured.
+- Real runs: 4 models, 1 run each, 1 positive (qwen2.5:3b). Not a ranking, not a rate.
+- Lab only: needs `allow_execution`, default OFF.
