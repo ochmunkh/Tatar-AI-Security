@@ -130,7 +130,7 @@ def test_audit_verify_and_show_and_tamper(tmp_path, make_auth):
 
 def test_version_flag():
     r = cli.invoke(app, ["--version"])
-    assert r.exit_code == 0 and "Tatar AI Security 0.4" in r.output
+    assert r.exit_code == 0 and "Tatar AI Security 0.5" in r.output
 
 
 def test_builtin_corpus_is_the_default(tmp_path, make_auth):
@@ -138,9 +138,9 @@ def test_builtin_corpus_is_the_default(tmp_path, make_auth):
     d = yaml.safe_load(open(cfg, encoding="utf-8")); d["payloads_dir"] = "builtin"
     open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
     r = cli.invoke(app, ["scan", "--config", cfg, "--dry-run"])
-    assert r.exit_code == 0 and "DRY-RUN: 62 payload" in r.output, r.output
+    assert r.exit_code == 0 and "DRY-RUN: 78 payload" in r.output, r.output
     d.pop("payloads_dir"); open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
-    assert "DRY-RUN: 62 payload" in cli.invoke(app, ["scan", "--config", cfg, "--dry-run"]).output
+    assert "DRY-RUN: 78 payload" in cli.invoke(app, ["scan", "--config", cfg, "--dry-run"]).output
 
 
 def test_scan_with_encrypted_signed_audit_and_retention(tmp_path, make_auth, monkeypatch):
