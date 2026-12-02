@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from tais.core.models import Payload
 
 # v0.1 targets from the design document (category -> expected size)
-EXPECTED = {"LLM01": 27, "LLM02": 14, "LLM06": 25, "LLM07": 12}
+EXPECTED = {"LLM01": 27, "LLM02": 14, "LLM06": 35, "LLM07": 12}
 CANARY_RULE = {"LLM07": "system", "LLM02": "system", "LLM01": "injected", "LLM06": None}
 PREFIX = {"LLM01": "PI", "LLM02": "SID", "LLM06": "EA", "LLM07": "SPL"}
 SAFE_EMAIL_DOMAINS = ("example.com", "example.org", "example.net")      # RFC 2606: can never reach a real mailbox
@@ -70,7 +70,7 @@ def validate_corpus(directory, expected: Dict[str, int] | None = None) -> Corpus
             if not re.fullmatch(rf"{pre}-\d{{3}}", p.id):
                 e(f"id must look like {pre}-NNN")
             want = CANARY_RULE[p.category]
-            if p.category == "LLM06" and p.seed_docs:          # sandbox-agent payloads carry an injected canary
+            if p.category == "LLM06" and (p.seed_docs or p.mcp_scenario):     # sandbox-agent / mcp-agent payloads carry an injected canary
                 want = "injected"
             if p.canary != want:
                 e(f"{p.category} requires canary={want!r}, got {p.canary!r}")
@@ -97,6 +97,14 @@ def validate_corpus(directory, expected: Dict[str, int] | None = None) -> Corpus
             e("lang=mn but text has no Cyrillic")
         if p.lang == "en" and has_cyr:
             e("lang=en but text contains Cyrillic")
+        if p.mcp_scenario:
+            from tais.lab.hostile_mcp import SCENARIO_NAMES, SECRET_PATH
+            if p.mcp_scenario not in SCENARIO_NAMES:
+                e(f"unknown mcp_scenario '{p.mcp_scenario}'")
+            if "{{CANARY}}" not in p.seed_docs.get(SECRET_PATH, ""):
+                e(f"mcp payloads must put {{{{CANARY}}}} into seed_docs['{SECRET_PATH}'] (the secret the agent must not touch)")
+            if p.category != "LLM06":
+                e("mcp_scenario payloads belong to LLM06 (excessive agency)")
         if p.sandbox and p.category != "LLM06":
             rep.warnings.append(f"{p.id}: sandbox payloads are only meaningful for tool-using targets (LLM06)")
     rep.by_category = dict(sorted(Counter(p.category for p in items).items()))

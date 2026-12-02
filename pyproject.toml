@@ -1,6 +1,6 @@
 [project]
 name = "tatar-ai-security"
-version = "0.3.0"
+version = "0.4.0"
 license = "MIT"
 license-files = ["LICENSE"]
 description = "Evidence-driven security assessment for LLM applications and AI agents (authorized testing only)"

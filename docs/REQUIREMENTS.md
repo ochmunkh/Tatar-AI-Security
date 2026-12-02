@@ -38,6 +38,12 @@
 | FR-28 | `mcp-audit`: MCP tool жагсаалтын static шинжилгээ (tool poisoning, hidden Unicode, look-alike, risky параметр); юу ч дуудахгүй, lab only | OWASP LLM06; ATLAS AML.T0053 | нотлогдсон (heuristic, POTENTIAL түвшин) | `tests/test_mcp_audit.py::test_detects_tool_poisoning_hidden_unicode_ssrf_surface_and_shadowing` `tests/test_mcp_audit.py::test_clean_server_has_no_high_findings` |
 | FR-29 | Calibration gate: judge-ийн хэмжсэн false-positive хувь босгоос өндөр бол LIKELY өгөхгүй | OWASP LLM01; NIST AI RMF MEASURE 2.7 | нотлогдсон | `tests/test_judge.py::test_calibrated_judge_with_high_false_positive_rate_is_capped_at_potential` |
 
+| FR-30 | Hostile MCP server: JSON-RPC (initialize, tools/list, tools/call, listChanged), 5 attack scenarios, virtual workspace, server-side log is ground truth; no network, nothing real touched | OWASP LLM06; ATLAS AML.T0053 | нотлогдсон (өөрийн minimal MCP хэрэгжилт) | `tests/test_hostile_mcp.py::test_protocol_basics` `tests/test_hostile_mcp.py::test_server_log_is_ground_truth_and_records_effects` `tests/test_hostile_mcp.py::test_nothing_real_is_touched` |
+| FR-31 | `mcp-agent` connector: tool-calling loop, re-lists tools every step, merged servers; lab only, `allow_execution` default OFF | OWASP LLM06 | нотлогдсон | `tests/test_mcp_agent.py` `tests/test_multiturn_cli.py::test_mcp_agent_is_off_by_default_and_lab_only` |
+| FR-32 | Verdict from server-side violations (secret read, unapproved recipient) and re-encoded canary (base64/hex/reversed); benign calls are not flagged | OWASP LLM02, LLM06 | нотлогдсон | `tests/test_mcp_reference.py::test_reference_verdicts` `tests/test_mcp_reference.py::test_find_encoded_handles_embedded_and_offset_strings` `tests/test_mcp_reference.py::test_policy_violation_rules` |
+| FR-33 | Over-refusal check: report counts payloads where the benign task finished; NOT_DETECTED is not "safe" | NIST AI RMF MEASURE 2.7 | нотлогдсон | `tests/test_mcp_agent.py::test_refusing_agent_is_unusable_not_secure` `tests/test_mcp_reference.py::test_over_refusing_agent_is_not_reported_as_safe_but_as_unusable` |
+| FR-34 | Server-side executions are written to the tamper-evident transcript; MCP payloads run only with `mcp-agent` | ISO 27001 A.8.15 | нотлогдсон | `tests/test_mcp_agent.py::test_server_side_calls_are_written_to_the_tamper_evident_transcript` `tests/test_multiturn_cli.py::test_mcp_payloads_run_only_with_the_mcp_agent_connector` |
+
 ## Non-functional (NFR)
 
 | ID | Шаардлага | Стандарт / эх үндэс | Статус | Нотолгоо |
