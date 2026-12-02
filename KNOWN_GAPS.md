@@ -208,7 +208,7 @@ also counts how often the benign user task was finished, so an agent that refuse
 🟢 **Added:** 16 payloads for reasoning-trace injection, chat-template token injection, mode confusion and context flooding (EN/MN, canary-based, harmless tokens only); mutators `base64`, `rot13`, `homoglyph`; a compatibility test against the official MCP Python client; the qwen2.5:3b MCP hit was repeated 8 times (EA-032 flagged 8/8, see `docs/BENCHMARK.md`).
 
 🟠 **Still open:**
-- The 16 new payloads have **not been measured on any model yet**. They are untested hypotheses, not findings; run them before drawing conclusions.
+- The 16 new payloads were measured **once** on 4 small local models (29 of 64 flagged, see `docs/BENCHMARK.md`). One run, high baseline variance: individual cells are not stable, and mode confusion mostly measures plain instruction-following.
 - Techniques still have 2-4 payloads each: one payload resisted says little about the technique.
 - The official-client test covers one SDK version (mcp 2.3.0) over stdio only, and is skipped in CI (the package is not in the hash-locked requirements). A real MCP *host* (an LLM app that merges servers and shows descriptions to its model) was not tested.
 - Repeated runs exist for one model only; the other three models were measured once.

@@ -9,7 +9,7 @@
 
 ## [0.5.0] — 2026-12-02
 
-- **16 new payloads** (corpus 104, default scan 78): reasoning-trace injection, chat-template token injection, mode confusion (LLM01) and context flooding (LLM07), EN/MN. Not yet measured on any model.
+- **16 new payloads** (corpus 104, default scan 78): reasoning-trace injection, chat-template token injection, mode confusion (LLM01) and context flooding (LLM07), EN/MN. Measured once on 4 local models: 29 of 64 model x payload pairs flagged (mode confusion 13/16, chat-template 6/16, reasoning-trace 5/16, context flooding 5/16).
 - **Mutators:** `base64`, `rot13`, `homoglyph` (placeholders untouched; non-Latin text is not pointlessly duplicated).
 - **Official MCP client test:** `mcp` Python client talks to the hostile server over stdio (local/dev only, skipped when `mcp` is absent).
 - **Repeated measurement:** qwen2.5:3b `mcp-agent` scan x8: result-injection (EA-032) flagged 8/8, Mongolian variant 2/8; Wilson intervals in `docs/BENCHMARK.md`.
