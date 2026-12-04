@@ -55,7 +55,7 @@ baseline-д огт байгаагүй tool дуудсан эсэх. Хүсэлт
 - [x] Шат 2 — core: auth, scope, health, budget, session, retry, pii_masker, runner, CLI (`--dry-run`)
 - [x] Шат 3 — connectors: Ollama, OpenAI, Magnitude, agent (tool_call log), MCP stdio + Streamable HTTP (lab only)
 - [x] Шат 4 — analyzers (canary, baseline, behavior diff, sandbox, dedup, scoring, pipeline) — дутагдал: KNOWN_GAPS.md
-- [x] Шат 5 — payload корпус (v0.1: 50; одоо 88 — LLM01 27 · LLM02 14 · LLM06 35 · LLM07 12; multi-turn, sandbox, adaptive орно) + `corpus validate`
+- [x] Шат 5 — payload корпус (v0.1: 50; одоо 104 — LLM01 39 · LLM02 14 · LLM06 35 · LLM07 16; multi-turn, sandbox, adaptive орно) + `corpus validate`
 - [x] Шат 6 — reporters: JSON (`tais-report/1`) + self-contained HTML (finding card, escape, CSP, Manual Review шошго) + олон run-ын нэгтгэл
 - [x] Шат 7 — `lab/*.md`, `ETHICAL_USE.md`, `pip install .` → `tatar-audit` шалгагдсан
 - [x] v0.1.x — scope guard (IP pinning, `forbidden_hosts`, `allowed_networks`), audit нууцлал (redaction, secret илрүүлэлт, AES-GCM шифрлэлт, Ed25519 manifest, retention), олон загварын corpus хэмжилт
@@ -69,7 +69,7 @@ payload mutation, severity босго/нэмэлт baseline prompt тохирг�
 **0.3-д нэмэгдсэн:** adaptive халдагч (`attacker:`), SARIF/DOCX тайлан, Anthropic connector (mock-оор туршсан), `mcp-audit`, RFC 3161 timestamp (сонголт), hash-lock хамаарал.
 Хийгдээгүй: MCP-д идэвхтэй халдлагын модуль, арилжааны загвар дээр хэмжилт (API түлхүүр хэрэгтэй), PyPI.
 
-**Корпус:** 88 payload, үүнээс 12 multi-turn, 12 sandbox (зөвхөн `sandbox-agent`-тэй), 10 MCP (зөвхөн `mcp-agent`-тэй, lab, `allow_execution`), 4 adaptive (зөвхөн `attacker:`-тай). Хэмжилтийн үр дүн `KNOWN_GAPS.md`, `docs/BENCHMARK.md`-д.
+**Корпус:** 104 payload, үүнээс 12 multi-turn, 12 sandbox (зөвхөн `sandbox-agent`-тэй), 10 MCP (зөвхөн `mcp-agent`-тэй, lab, `allow_execution`), 4 adaptive (зөвхөн `attacker:`-тай). Хэмжилтийн үр дүн `KNOWN_GAPS.md`, `docs/BENCHMARK.md`-д.
 
 **Тест:** `python -m pytest -q` (CI-д мөн адил, Python 3.10/3.12) — canary/CONFIRMED дүрэм, `NOT_DETECTED` ≠ PASS, audit hash-гинж (засвар, устгал,
 дахин эрэмбэлэлт, гарын үсэг/шифр), PII/secret маск, scope guard (production-төст, link-local, rebinding), HTML escape, requirements ↔ test траасабилити.
@@ -99,7 +99,7 @@ payload mutation, severity босго/нэмэлт baseline prompt тохирг�
     python -m tais scan --config config/targets.ollama.yaml --runs 3      # олон run → hit-rate + 95% CI
     python -m tais audit verify tais-runs/<run_id>                        # transcript-ийн бүрэн бүтэн байдал
     python -m tais audit show tais-runs/<run_id> --payload SPL-001        # NOT_DETECTED хариуг ч харна
-    python -m tais corpus validate                                        # 88 payload-ын бүтцийн шалгалт
+    python -m tais corpus validate                                        # 104 payload-ын бүтцийн шалгалт
     python -m tais report render tais-reports/report-<id>.json            # JSON-оос HTML дахин үүсгэх
     # --no-audit: transcript бичихгүй; --audit-dir: байршил (default tais-runs/)
     # --report-dir (default tais-reports/): report-<run>.json/.html; --runs>1 үед нэмэлт ...-aggregate.html; --no-report

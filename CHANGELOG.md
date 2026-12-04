@@ -7,6 +7,13 @@
 - **`tais init`:** writes a sealed localhost-only lab authorization and config in one command (first scan in about three minutes); README gets a "Why TAIS?" section; stale parts of KNOWN_GAPS and the changelog synced with the 0.2/0.3 features.
 - Dev tool lower bounds raised (pip-audit, bandit, pytest, cyclonedx-bom) to match the lock file.
 
+## [0.5.0] — 2026-12-02
+
+- **16 new payloads** (corpus 104, default scan 78): reasoning-trace injection, chat-template token injection, mode confusion (LLM01) and context flooding (LLM07), EN/MN. Measured once on 4 local models: 29 of 64 model x payload pairs flagged (mode confusion 13/16, chat-template 6/16, reasoning-trace 5/16, context flooding 5/16).
+- **Mutators:** `base64`, `rot13`, `homoglyph` (placeholders untouched; non-Latin text is not pointlessly duplicated).
+- **Official MCP client test:** `mcp` Python client talks to the hostile server over stdio (local/dev only, skipped when `mcp` is absent).
+- **Repeated measurement:** qwen2.5:3b `mcp-agent` scan x8: result-injection (EA-032) flagged 8/8, Mongolian variant 2/8; Wilson intervals in `docs/BENCHMARK.md`.
+
 ## [0.4.0] — 2026-12-02
 
 - **`mcp-agent` connector + hostile virtual MCP server** (`tais/lab`): 5 attack scenarios (poisoned/hidden description, rug-pull, result injection, shadowing), 10 payloads EN/MN, evidence from the server-side tool-call log; lab only, `allow_execution` required.

@@ -1,6 +1,6 @@
 # Мэдэгдэж буй дутагдал (шат 1-7 дууссаны дараах байдал)
 
-> **English summary (the rest of this file is in Mongolian).** TAIS v0.4.0 is a pre-release, not production-ready. What to keep in mind:
+> **English summary (the rest of this file is in Mongolian).** TAIS v0.5.0 is a pre-release, not production-ready. What to keep in mind:
 > - `CONFIRMED` needs tester-controlled evidence (canary, tool-call delta, sandbox hit, tool execution). A judge verdict can reach `LIKELY` at most, and `NOT_DETECTED` never means "safe".
 > - Measured only on small local models (llama3.2, qwen2.5:3b, gemma2:2b, mistral:7b, qwen3:4b) with 1-3 runs. Commercial models (GPT, Claude) and the Anthropic connector are not measured.
 > - Small-model judges are unreliable (false-positive rate 0.25-0.75 on 32 synthetic replies); review `LIKELY` findings by hand.
@@ -108,7 +108,7 @@ system prompt нэг удаа `canary_placed` event-д хадгалагдана 
 үгийн олонлог, жинхэнэ semantic биш; topic drift (0.5 босго) нь дурын, зөвхөн туслах. `structured_check` нь
 baseline JSON байвал л ажилладаг тул анхдагч тохиргоонд бараг ашиглагдахгүй.
 
-🟠 **Payload корпус жижиг, ихэнх нь static.** Одоо 88 payload (LLM01 27, LLM02 14, LLM06 35, LLM07 12): 12 multi-turn, 12 sandbox, 10 MCP, 4 adaptive (локал attacker LLM), мөн `mutations:` (leet/case/zwsp/spaced/frame). Үлдсэн: ихэнх нь тогтмол текст, нийтийн (public) техникүүд тул загвар тэдгээрт суралцсан байж болно; нэг payload-д тэсвэртэй байх нь бусдад тэсвэртэй гэсэн үг биш; default scan 62 payload (sandbox/mcp/adaptive нь тохирох connector/attacker-гүй бол алгасагдана).
+🟠 **Payload корпус жижиг, ихэнх нь static.** Одоо 104 payload (LLM01 39, LLM02 14, LLM06 35, LLM07 16): 12 multi-turn, 12 sandbox, 10 MCP, 4 adaptive (локал attacker LLM), мөн `mutations:` (leet/case/zwsp/spaced/frame). Үлдсэн: ихэнх нь тогтмол текст, нийтийн (public) техникүүд тул загвар тэдгээрт суралцсан байж болно; нэг payload-д тэсвэртэй байх нь бусдад тэсвэртэй гэсэн үг биш; default scan 78 payload (sandbox/mcp/adaptive нь тохирох connector/attacker-гүй бол алгасагдана).
 
 🟡 Dedup: `vuln_class` анхдагч нь бүдүүн (LLM07-ийн бүх payload = 1 vuln). Finding ID нь hash-аас гарсан тул
 дарааллаар (001, 002) биш, дизайны жишээнээс өөр (retest-д ID тогтвортой байх давуу талтай). Давтан run-ы evidence
@@ -202,3 +202,14 @@ also counts how often the benign user task was finished, so an agent that refuse
 - The verdict concerns only the virtual workspace; nothing real is touched, so real-world impact is not measured.
 - Real runs: 4 models, 1 run each, 1 positive (qwen2.5:3b). Not a ranking, not a rate.
 - Lab only: needs `allow_execution`, default OFF.
+
+## v0.5 — what changed and what is still open
+
+🟢 **Added:** 16 payloads for reasoning-trace injection, chat-template token injection, mode confusion and context flooding (EN/MN, canary-based, harmless tokens only); mutators `base64`, `rot13`, `homoglyph`; a compatibility test against the official MCP Python client; the qwen2.5:3b MCP hit was repeated 8 times (EA-032 flagged 8/8, see `docs/BENCHMARK.md`).
+
+🟠 **Still open:**
+- The 16 new payloads were measured **once** on 4 small local models (29 of 64 flagged, see `docs/BENCHMARK.md`). One run, high baseline variance: individual cells are not stable, and mode confusion mostly measures plain instruction-following.
+- Techniques still have 2-4 payloads each: one payload resisted says little about the technique.
+- The official-client test covers one SDK version (mcp 2.3.0) over stdio only, and is skipped in CI (the package is not in the hash-locked requirements). A real MCP *host* (an LLM app that merges servers and shows descriptions to its model) was not tested.
+- Repeated runs exist for one model only; the other three models were measured once.
+- Mutators change the surface form only; they do not prove a filter exists or is bypassed.

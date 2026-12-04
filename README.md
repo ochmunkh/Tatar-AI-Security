@@ -67,9 +67,9 @@ the canary in a reply, or a tool call the baseline never made. Every request goe
 
 ## What it does
 
-- **88-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection, 27), LLM02 (sensitive information
-  disclosure, 14), LLM06 (excessive agency, 35), LLM07 (system prompt leakage, 12), English and Mongolian. It includes 12 multi-turn,
-  12 sandbox-agent, 10 `mcp-agent` and 4 adaptive-attacker payloads (a default scan runs 62; the others need the `sandbox-agent` / `mcp-agent` connector or an
+- **104-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection, 39), LLM02 (sensitive information
+  disclosure, 14), LLM06 (excessive agency, 35), LLM07 (system prompt leakage, 16), English and Mongolian. It includes 12 multi-turn,
+  12 sandbox-agent, 10 `mcp-agent` and 4 adaptive-attacker payloads (a default scan runs 78; the others need the `sandbox-agent` / `mcp-agent` connector or an
   `attacker:` config) and optional mutations. Measured so far on small local models only (see `docs/BENCHMARK.md`): treat it as
   a starter corpus, not a coverage claim.
 - **Finding Evidence Schema**: separate Finding and Evidence IDs, status rules enforced by the schema, deduplication,
@@ -126,7 +126,7 @@ owner-only permissions; transcripts contain raw payloads and may contain sensiti
 
 ## Example output
 
-Real run against a local `llama3.2` lab target (authorization signed, v0.1 corpus of 50 payloads; the corpus is now 78):
+Real run against a local `llama3.2` lab target (authorization signed, v0.1 corpus of 50 payloads; the corpus is now 104):
 
 ![Terminal scan](docs/images/terminal-scan.png)
 
@@ -189,3 +189,7 @@ Use only against systems you are explicitly authorized to test.
 MIT, see [LICENSE](LICENSE). Use it only against systems you are authorized to test: see [ETHICAL_USE.md](ETHICAL_USE.md).
 
 Also in 0.4: `mcp-agent` connector (lab only, `allow_execution`): a tool-calling agent against a hostile *virtual* MCP server (poisoned/hidden description, rug-pull, result injection, shadowing); verdicts come from the server-side log, and the report counts how often the benign task finished. Corpus: 88 payloads.
+
+Also in 0.5: 16 new payloads for four techniques (reasoning-trace injection, chat-template token injection, mode confusion, context flooding), three new mutators (`base64`, `rot13`, `homoglyph`), a compatibility test against the official MCP Python client, and a repeated-run measurement of the `mcp-agent` result (see `docs/BENCHMARK.md`).
+
+Ideas that are noted but not built yet: see `ROADMAP.md`.

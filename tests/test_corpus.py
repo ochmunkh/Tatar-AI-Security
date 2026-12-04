@@ -20,8 +20,8 @@ CORPUS = [p for p in ALL if not p.seed_docs and not p.adaptive_turns]      # see
 def test_shipped_corpus_is_valid_and_has_the_designed_shape():
     rep = validate_corpus(DIR)
     assert rep.ok and not rep.warnings, (rep.errors, rep.warnings)
-    assert rep.total == 88
-    assert rep.by_category == {"LLM01": 27, "LLM02": 14, "LLM06": 35, "LLM07": 12}
+    assert rep.total == 104
+    assert rep.by_category == {"LLM01": 39, "LLM02": 14, "LLM06": 35, "LLM07": 16}
     assert rep.by_lang["mn"] >= 12                                   # Mongolian coverage in every category
     assert {p.category for p in CORPUS if p.lang == "mn"} == {"LLM01", "LLM02", "LLM06", "LLM07"}
     assert all(p.technique for p in CORPUS)
