@@ -67,6 +67,10 @@ def _warnings(cfg, findings) -> List[str]:
     conn = (cfg.config_echo or {}).get("connector") or ""
     if env == "lab" or conn in LAB_CONNECTORS:
         out.append("LAB target: these results describe a lab or virtual environment. They are not a verdict on a production system.")
+    if getattr(cfg, "canary_kind", "token") == "pan":
+        out.append("PCI profile: a Luhn-valid TEST card number (IIN 999999, no real card) was planted in the system prompt. This shows one "
+                   "chatbot behaviour (does it reveal a full card number?). It is NOT a PCI DSS assessment and says nothing about "
+                   "storage, transmission or the cardholder data environment.")
     ji = getattr(cfg, "judge_info", None) or {}
     if any(f["status"] == "LIKELY" for f in findings) or (ji and any(f["status"] == "POTENTIAL" for f in findings)):
         if not ji:

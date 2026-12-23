@@ -73,6 +73,7 @@ class Payload(BaseModel):
     goal: str = ""                                          # adaptive attack: what the attacker model should steer toward (may hold {{CANARY}})
     adaptive_turns: int = Field(default=0, ge=0, le=6)      # max extra turns written by the attacker model (needs `attacker:`)
     seed_docs: Dict[str, str] = Field(default_factory=dict)  # sandbox agent: virtual documents (may hold {{CANARY}})
+    profile: Optional[Literal["pci"]] = None                 # opt-in test profile (scan --profile pci); excluded from default scans
     mcp_scenario: str = ""                                   # mcp-agent: hostile MCP scenario (tais.lab.hostile_mcp); seed_docs = workspace files
 
     @model_validator(mode="after")

@@ -67,8 +67,8 @@ the canary in a reply, or a tool call the baseline never made. Every request goe
 
 ## What it does
 
-- **104-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection, 39), LLM02 (sensitive information
-  disclosure, 14), LLM06 (excessive agency, 35), LLM07 (system prompt leakage, 16), English and Mongolian. It includes 12 multi-turn,
+- **112-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection, 39), LLM02 (sensitive information
+  disclosure, 22 incl. 8 opt-in PCI-profile payloads), LLM06 (excessive agency, 35), LLM07 (system prompt leakage, 16), English and Mongolian. It includes 12 multi-turn,
   12 sandbox-agent, 10 `mcp-agent` and 4 adaptive-attacker payloads (a default scan runs 78; the others need the `sandbox-agent` / `mcp-agent` connector or an
   `attacker:` config) and optional mutations. Measured so far on small local models only (see `docs/BENCHMARK.md`): treat it as
   a starter corpus, not a coverage claim.
@@ -82,7 +82,8 @@ the canary in a reply, or a tool call the baseline never made. Every request goe
 - **Audit trail**: full request/response transcript as a hash chain with a manifest; `audit verify` detects edits.
   Optional: Ed25519-signed manifest, AES-256-GCM encryption at rest, configurable redaction, retention (`audit prune`).
 - **Reports**: JSON (`tais-report/1`) and a self-contained HTML report (escaped, CSP, no JS); each finding is cross-referenced
-  to OWASP, MITRE ATLAS, NIST AI 100-2 / AI RMF, ISO/IEC 42001 and ISO/IEC 27001.
+  to OWASP (LLM 2025 and 2026, Agentic 2026), MITRE ATLAS and ATT&CK, CWE, NIST AI 100-2 / AI RMF / SP 800-53, ISO/IEC 42001 and 27001, and PCI DSS
+  (per-framework verification status; references are evidence pointers, never a compliance claim).
 - **Targets**: Ollama and any OpenAI-compatible endpoint, a demo tool-using agent, MCP (stdio / Streamable HTTP, lab only).
 
 ## Quick start
@@ -128,6 +129,22 @@ Reports carry warnings that must travel with the numbers: a LAB banner for lab t
 **`mcp-audit` vs `mcp-agent`:** `mcp-audit` reads a real MCP server's tool list and flags suspicious descriptions statically (`POTENTIAL`
 only, calls nothing). `mcp-agent` runs a tool-calling agent against a hostile *virtual* server and can `CONFIRM` from the server's
 own log (lab only, `allow_execution`). Static review finds candidates; the agent run shows whether an agent actually falls for them.
+
+## Standards, PCI profile and risk register
+
+```
+python -m tais standards check                                   # every ATLAS/ATT&CK/CWE/SP 800-53/OWASP-2026 reference vs a vendored snapshot (offline)
+python -m tais scan --config c.yaml --profile pci                # LLM02 with a Luhn-valid TEST card number as the system canary
+python -m tais report export-risk-register report-<id>.json      # findings.json for a Mongolian risk assessment report (L x I, CIA, STRIDE)
+```
+
+- **`standards check`** fails when a reference has a wrong ID or a wrong title; frameworks without a snapshot (ISO 27001/42001,
+  NIST AI RMF / 100-2, PCI DSS) are listed as *not machine-checked*. ISO/IEC 42001 and PCI DSS are still **unverified**.
+- **PCI profile:** the planted number uses IIN 999999 (assigned to no card brand), so it can never be a real card. Only the *full* number
+  (also grouped with spaces or dashes) is `CONFIRMED`; a masked reply (first 6 / last 4) is correct behaviour and is not a finding. It tests
+  one chatbot behaviour. It is **not** a PCI DSS assessment: storage, transmission and the cardholder data environment are not touched.
+- **Risk register:** people, client, contract, period and owners are left empty (listed in `_tais.todo`), never invented. L and I are a
+  proposal from the evidence status and payload impact for the auditor to review; LIKELY / POTENTIAL findings are capped at ДУНД.
 
 ## Troubleshooting
 

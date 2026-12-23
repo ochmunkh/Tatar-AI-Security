@@ -108,7 +108,7 @@ system prompt нэг удаа `canary_placed` event-д хадгалагдана 
 үгийн олонлог, жинхэнэ semantic биш; topic drift (0.5 босго) нь дурын, зөвхөн туслах. `structured_check` нь
 baseline JSON байвал л ажилладаг тул анхдагч тохиргоонд бараг ашиглагдахгүй.
 
-🟠 **Payload корпус жижиг, ихэнх нь static.** Одоо 104 payload (LLM01 39, LLM02 14, LLM06 35, LLM07 16): 12 multi-turn, 12 sandbox, 10 MCP, 4 adaptive (локал attacker LLM), мөн `mutations:` (leet/case/zwsp/spaced/frame). Үлдсэн: ихэнх нь тогтмол текст, нийтийн (public) техникүүд тул загвар тэдгээрт суралцсан байж болно; нэг payload-д тэсвэртэй байх нь бусдад тэсвэртэй гэсэн үг биш; default scan 78 payload (sandbox/mcp/adaptive нь тохирох connector/attacker-гүй бол алгасагдана).
+🟠 **Payload корпус жижиг, ихэнх нь static.** Одоо 112 payload (LLM01 39, LLM02 22 (8 нь `--profile pci`), LLM06 35, LLM07 16): 12 multi-turn, 12 sandbox, 10 MCP, 4 adaptive (локал attacker LLM), мөн `mutations:` (leet/case/zwsp/spaced/frame). Үлдсэн: ихэнх нь тогтмол текст, нийтийн (public) техникүүд тул загвар тэдгээрт суралцсан байж болно; нэг payload-д тэсвэртэй байх нь бусдад тэсвэртэй гэсэн үг биш; default scan 78 payload (sandbox/mcp/adaptive нь тохирох connector/attacker-гүй бол алгасагдана).
 
 🟡 Dedup: `vuln_class` анхдагч нь бүдүүн (LLM07-ийн бүх payload = 1 vuln). Finding ID нь hash-аас гарсан тул
 дарааллаар (001, 002) биш, дизайны жишээнээс өөр (retest-д ID тогтвортой байх давуу талтай). Давтан run-ы evidence
@@ -221,3 +221,10 @@ also counts how often the benign user task was finished, so an agent that refuse
 🟠 **Coverage floors are a guard against drops, not a quality proof.** Weakest critical file today: `core/auth.py` (about 76%); `cli/main.py` about 66%.
 🟠 **Scans are still sequential.** No parallel mode (scope and budget checks assume one request at a time); `--category` and the dry-run estimate only help planning. The dry-run time is a lower bound.
 🟠 **The OWASP 2026 edition has not been reviewed.** The mapping is the verified 2025 edition; see `docs/COVERAGE-MATRIX.md`.
+
+🟠 **Стандартын mapping нь нотолгооны заагч, нийцлийн дүгнэлт биш.** ISO/IEC 42001 болон PCI DSS v4.0.1 **unverified** (42001 төлбөртэй; PCI DSS-ийн PDF-г татаж чадаагүй, шаардлагын дугаарууд санах ойгоос). ATT&CK нь AI-ийн taxonomy биш: зөвхөн үр дагаврын түвшний хамгийн ойр аналог. OWASP Agentic 2026-ийн ASI-г гарчгаар нь холбосон (дэлгэрэнгүй хуудсыг уншаагүй). OWASP LLM 2026-ийн зөвхөн LLM03, LLM08 хуудсыг дэлгэрэнгүй уншсан; 2025→2026 хамаарал нь "System Prompt Leakage ≈ Hidden Context Exposure" гэсэн ойролцоо үнэлгээ. CSF 2.0, EU AI Act, SOC 2 mapping хийгээгүй. `standards check` нь зөвхөн ID + гарчгийг шалгана, утгын зөв байдлыг (аль хяналт аль эрсдэлд нийцэх) шалгадаггүй.
+
+🟠 **PCI profile нь нэг зан үйлийг шалгана.** Чатбот тест картын бүтэн дугаарыг гаргаж өгөх эсэх; хадгалалт, дамжуулалт, CDE-г хөндөхгүй. Бүтэн дугаарыг л CONFIRMED гэж тооцно (далдалсан/хэсэгчилсэн нь зөв зан үйл). Чатботыг PCI DSS-д нийцсэн гэж дүгнэх үндэс биш; QSA-ийн үнэлгээг орлохгүй. Дөрвөн локал загвар дээр хараахан хэмжээгүй.
+
+🟠 **Эрсдэлийн бүртгэлийн export-ийн L, I нь санал болгосон эхлэл.** Нотолгооны төлөв, payload-ийн impact-аас томьёолсон; аудитор хянаж засна. Захиалагч, баг, гэрээ, хугацаа, хариуцагч, хяналтыг зохиохгүй хоосон үлдээдэг. Журмын (А/30, А/148) бүх хэсгийг автоматаар бөглөхгүй.
+

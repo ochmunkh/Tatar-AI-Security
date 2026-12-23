@@ -1,0 +1,16 @@
+{
+ "ids": {
+  "CWE-1427": "Improper Neutralization of Input Used for LLM Prompting",
+  "CWE-200": "Exposure of Sensitive Information to an Unauthorized Actor",
+  "CWE-201": "Insertion of Sensitive Information Into Sent Data",
+  "CWE-250": "Execution with Unnecessary Privileges",
+  "CWE-285": "Improper Authorization"
+ },
+ "meta": {
+  "fetched": "2026-12-23",
+  "framework": "cwe",
+  "scope": "ONLY the entries this project references, each fetched individually (the full CWE catalog could not be downloaded from the build environment)",
+  "source": "https://cwe.mitre.org/data/definitions/<id>.html",
+  "version": "5.1 (page title, 2026-12-22 fetch)"
+ }
+}

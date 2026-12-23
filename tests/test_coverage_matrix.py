@@ -26,4 +26,5 @@ def test_matrix_only_marks_categories_implemented_that_the_mapping_knows():
 
 
 def test_the_2026_edition_is_not_silently_assumed():
-    assert "2026" in DOC and "not** been reviewed" in DOC.replace("\n", " ").replace("has **not", "has **not")
+    flat = DOC.replace("\n", " ")
+    assert "2026 edition has been published" in flat and "LLM08:2026" in flat and "NOT_IMPLEMENTED" in flat

@@ -35,9 +35,28 @@ Most techniques have 2-4 payloads; one payload resisted says little. Keep them h
 
 `core/auth.py` (~76%) and `cli/main.py` (~66%) are the weakest; the CI floors are deliberately low there today.
 
-### Review the OWASP LLM Top 10 2026 edition
+### Verify what is still unverified
 
-The official page links a 2026 edition that has not been read here. Verify it against the primary source before re-mapping; keep 2025 as the historical mapping. Mark untested categories NOT_IMPLEMENTED, never imply coverage.
+- ISO/IEC 42001: check Clause 8.2 and Annex A.6.2.4 titles against a copy of the standard (owner supplies it).
+- PCI DSS v4.0.1: check the requirement numbers used (3.4.1, 6.2.4, 7.2, 10.2.1, 11.4.1) against the PDF from the PCI SSC document library (it could not be fetched from the build environment).
+- OWASP Agentic 2026 and the LLM 2026 detail pages other than LLM03 / LLM08: read them and confirm which risk fits which category.
+- Full CWE catalog snapshot (only the 5 referenced entries are checked today), and NIST CSF 2.0 (host unreachable from the build environment).
+
+### More mappings (only after verifying against the source)
+
+NIST CSF 2.0, EU AI Act (Art. 9, 15), SOC 2, ISO/IEC 23894. A mapping that is not machine- or hand-verified stays marked `unverified`.
+
+### Tests that raise real evidence (a mapping alone does not)
+
+- **LLM05 Improper Output Handling:** a lab sink that renders or executes the target's output (tester-controlled evidence). Links to ASVS, PCI DSS 6.2.4 and CWE.
+- **LLM08 Vector and Embedding Weaknesses:** a RAG lab; measure on the four local models before claiming anything.
+- **Report section "Standards evidence":** per control, what was tested, the result, and what was NOT assessed.
+- **Measure the PCI profile** on the four local models (not done yet).
+- **2026 as the primary key:** decide whether to re-key categories to the 2026 IDs once more of that edition has been read.
+
+### Risk register export: more of the Mongolian report
+
+Fill `meta.controls`, `assets[].conf` and `owner` from a small intake file instead of by hand; render the Word report straight from a TAIS run. Never invent people or contract data.
 
 ### RAG security tests and MCP authorization / cross-server trust
 
@@ -64,3 +83,7 @@ Chat-template-token payloads use generic markers; tailor them to each model fami
 ## Done in v0.5
 
 `--fail-on`, `scan --category`, `report compare`, report warnings (LAB, judge calibration), coverage gate, benchmark metadata, `COVERAGE-MATRIX`, `COMPATIBILITY`, `BENCHMARK-METHODOLOGY`, `JUDGE_CALIBRATION`, README status and execution-claim fixes.
+
+## Done after v0.5 (unreleased)
+
+OWASP LLM 2026 and Agentic 2026 read and mapped (2025 IDs kept as keys), ATT&CK / CWE / SP 800-53 / PCI DSS mappings, `tais standards check` with vendored snapshots, PCI profile (`--profile pci`, test PAN canary), `report export-risk-register` for Mongolian risk assessment reports.

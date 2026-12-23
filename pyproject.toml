@@ -25,4 +25,4 @@ pythonpath = ["."]
 include = ["tais*"]
 
 [tool.setuptools.package-data]
-"*" = ["*.yaml"]
+"*" = ["*.yaml", "*.json"]

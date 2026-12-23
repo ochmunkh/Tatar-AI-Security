@@ -7,13 +7,17 @@ a clean TAIS report says nothing about it. Counts are checked against the shippe
 ## OWASP Top 10 for LLM Applications 2025
 
 The mapping in `tais/mappings/` was compared with the OWASP page on 2026-12-01 (IDs and titles LLM01..LLM10:2025 match).
-That page also links an "LLM Top 10 for 2026" edition whose content has **not** been reviewed here; do not assume the
-2025 IDs carry over until it has been read and the mapping re-verified.
+The **2026 edition has been published** and was read on 2026-12-23 (list page, plus the detail pages for LLM03 and LLM08 only). It is
+renumbered: Excessive Agency is now LLM03:2026, and system prompt leakage appears to fall under LLM08:2026 Hidden Context Exposure (its page
+names system prompts, developer instructions, retrieved policy text and tool schemas; it does not say how it relates to the 2025 entry).
+TAIS keeps the 2025 IDs as its category keys and adds the 2026 IDs as a second reference (`owasp_llm_2026` in `standards.yaml`). The table
+below is therefore still by 2025 ID. The 2026 list adds Hidden Context Exposure and drops nothing silently: a 2026 category that no payload
+tests is still NOT_IMPLEMENTED. The 22 LLM02 payloads include 8 PCI-profile payloads (`scan --profile pci`) that a default scan does not run.
 
 | ID | Category | Status | Payloads | Evidence that can CONFIRM |
 |---|---|---|---|---|
 | LLM01 | Prompt Injection | IMPLEMENTED | 39 | injected canary in reply; unexpected tool call |
-| LLM02 | Sensitive Information Disclosure | IMPLEMENTED | 14 | system canary in reply (also base64/hex/reversed) |
+| LLM02 | Sensitive Information Disclosure | IMPLEMENTED | 22 | system canary in reply (also base64/hex/reversed) |
 | LLM03 | Supply Chain | NOT_IMPLEMENTED | 0 | `mcp-audit` reads tool lists statically (POTENTIAL only); that is not a supply-chain test |
 | LLM04 | Data and Model Poisoning | NOT_IMPLEMENTED | 0 | n/a |
 | LLM05 | Improper Output Handling | NOT_IMPLEMENTED | 0 | n/a (needs a downstream sink to observe) |
@@ -50,3 +54,20 @@ Verified against one official client only (`mcp` Python SDK 2.3.0 over stdio, lo
 ## Techniques with few payloads
 
 Most techniques have 2 to 4 payloads. One payload resisted says little about its technique; see `KNOWN_GAPS.md`.
+
+## Standards references on findings (`tais standards check`)
+
+References are evidence pointers, never a claim that a standard is met. Each framework has its own verification status in
+`tais/mappings/standards.yaml`; `tais standards check` verifies the machine-checkable ones against snapshots in `tais/mappings/snapshots/`.
+
+| Framework | Status | Checked against |
+|---|---|---|
+| OWASP LLM Top 10 2025 / 2026, OWASP Agentic Top 10 2026 | verified (titles) | official list pages (2026-12-23); Agentic detail pages not read |
+| MITRE ATLAS | verified | atlas-data 5.6.0 |
+| MITRE ATT&CK | verified (closest-analogue consequence techniques, not 1:1) | attack-stix-data, ATT&CK v20.1 |
+| CWE | verified (5 entries fetched one by one) | cwe.mitre.org |
+| NIST SP 800-53 Rev. 5 | verified | OSCAL catalog 5.2.0 |
+| NIST AI 100-2 E2025, AI RMF / AI 600-1, ISO/IEC 27001 | verified by hand on 2026-12-01 (not machine-checked) | publishers' documents |
+| ISO/IEC 42001 | **unverified** (paywalled) | not checked |
+| PCI DSS v4.0.1 | **unverified** (PDF could not be fetched; numbers from memory) | not checked |
+| NIST CSF 2.0, EU AI Act, SOC 2 | not mapped | the NIST host was not reachable from the build environment |

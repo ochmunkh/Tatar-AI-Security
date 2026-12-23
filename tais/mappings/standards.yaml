@@ -4,6 +4,9 @@
 # wrong names were corrected. ISO/IEC 27001:2022 was checked against the copy supplied by the owner. ISO/IEC 42001 is paywalled and no copy was
 # available: it stays `unverified` until someone checks it against their own copy of the standard. The check was machine-assisted:
 # a human spot-check before quoting these in a client deliverable is still advised.
+# 2026-12-23: added OWASP LLM 2026 + Agentic 2026, MITRE ATT&CK, CWE, NIST SP 800-53 (each checked against a snapshot in
+# mappings/snapshots/, run `tais standards check`) and PCI DSS v4.0.1 (UNVERIFIED: the PDF could not be fetched; requirement
+# numbers are from memory). Mappings are EVIDENCE references, never a statement that a standard is met.
 meta:
   sources:
     owasp_llm_2025: "OWASP Top 10 for LLM Applications 2025"
@@ -12,6 +15,12 @@ meta:
     nist_ai_rmf: "NIST AI RMF 1.0 (+ AI 600-1 Generative AI Profile)"
     iso_42001: "ISO/IEC 42001:2023 AI management systems"
     iso_27001: "ISO/IEC 27001:2022 Annex A"
+    owasp_llm_2026: "OWASP Top 10 for LLM Applications 2026"
+    owasp_agentic_2026: "OWASP Top 10 for Agentic Applications 2026"
+    mitre_attack: "MITRE ATT&CK Enterprise (closest-analogue consequence techniques)"
+    cwe: "CWE (weakness types)"
+    nist_sp_800_53: "NIST SP 800-53 Rev. 5 controls"
+    pci_dss: "PCI DSS v4.0.1 requirements"
   verification:               # status: verified | unverified
     owasp_llm_2025: {status: verified, checked: "2026-12-01", source: "https://genai.owasp.org/llm-top-10/",
                      note: "IDs and titles LLM01..LLM10:2025 match"}
@@ -25,6 +34,18 @@ meta:
                 note: "Clause 8.2 and Annex A.6.2.4 titles are from memory: check against your copy"}
     iso_27001: {status: verified, checked: "2026-12-01", source: "ISO/IEC 27001:2022 (copy supplied by the project owner, Annex A table)",
                 note: "A.8.2, A.8.3, A.8.8, A.8.12, A.8.29 titles match (also A.8.11, A.8.15, A.8.24, A.8.28, A.5.33)"}
+    owasp_llm_2026: {status: verified, checked: "2026-12-23", source: "https://genai.owasp.org/top-10-for-llm-applications-2026/",
+                     note: "IDs/titles LLM01..LLM10:2026 match the list page. Renumbered vs 2025 (Excessive Agency is now LLM03; System Prompt Leakage appears to be covered by LLM08 Hidden Context Exposure, whose page names system prompts, developer instructions, retrieved policy text and tool schemas). Detail pages were read only for LLM03 and LLM08; the page does not say how 2026 relates to 2025 entries."}
+    owasp_agentic_2026: {status: verified, checked: "2026-12-23", source: "https://genai.owasp.org/top-10-for-agentic-applications-2026/",
+                         note: "ASI01..ASI10 titles match the list page; detail pages not read, so the choice of which ASI fits which category is by title"}
+    mitre_attack: {status: verified, checked: "2026-12-23", source: "https://github.com/mitre-attack/attack-stix-data (enterprise-attack, v20.1)",
+                   note: "IDs and names match. ATT&CK is not an AI taxonomy: these are the closest consequence-level analogues, not 1:1 equivalents"}
+    cwe: {status: verified, checked: "2026-12-23", source: "https://cwe.mitre.org/data/definitions/<id>.html",
+          note: "each referenced entry fetched individually (CWE-1427, 200, 201, 250, 285); the full catalog could not be downloaded"}
+    nist_sp_800_53: {status: verified, checked: "2026-12-23", source: "https://github.com/usnistgov/oscal-content (SP800-53 rev5 OSCAL catalog, 5.2.0)",
+                     note: "control IDs and titles match the OSCAL catalog"}
+    pci_dss: {status: unverified, checked: "2026-12-23", source: "PCI DSS v4.0.1 (pcisecuritystandards.org document library; PDF could not be fetched)",
+              note: "requirement numbers are from memory: check against your copy before quoting. PCI DSS applies only where cardholder data or the CDE is in scope"}
 attacks:
   LLM01:
     owasp_llm_2025: ["LLM01:2025 Prompt Injection"]
@@ -33,6 +54,12 @@ attacks:
     nist_ai_rmf: ["MEASURE 2.7 (security & resilience evaluated)", "AI 600-1: Information Security"]
     iso_42001: ["Clause 8.2 AI risk assessment", "Annex A.6.2.4 AI system verification and validation"]
     iso_27001: ["A.8.29 Security testing in development and acceptance", "A.8.8 Management of technical vulnerabilities"]
+    owasp_llm_2026: ["LLM01:2026 Prompt Injection"]
+    owasp_agentic_2026: ["ASI01 Agent Goal Hijack"]
+    mitre_attack: ["T1190 Exploit Public-Facing Application"]
+    cwe: ["CWE-1427 Improper Neutralization of Input Used for LLM Prompting"]
+    nist_sp_800_53: ["SI-10 Information Input Validation", "CA-8 Penetration Testing", "RA-5 Vulnerability Monitoring and Scanning"]
+    pci_dss: ["Req 6.2.4 (methods to prevent or mitigate common software attacks, e.g. injection)", "Req 11.4.1 (penetration testing is performed)"]
   LLM02:
     owasp_llm_2025: ["LLM02:2025 Sensitive Information Disclosure"]
     mitre_atlas: ["AML.T0057 LLM Data Leakage"]
@@ -40,13 +67,24 @@ attacks:
     nist_ai_rmf: ["MEASURE 2.7 (security & resilience evaluated)", "MEASURE 2.10 (privacy risk examined)", "AI 600-1: Data Privacy"]
     iso_42001: ["Clause 8.2 AI risk assessment", "Annex A.6.2.4 AI system verification and validation"]
     iso_27001: ["A.8.12 Data leakage prevention", "A.8.29 Security testing in development and acceptance"]
+    owasp_llm_2026: ["LLM02:2026 Sensitive Information Disclosure"]
+    mitre_attack: ["T1213 Data from Information Repositories"]
+    cwe: ["CWE-200 Exposure of Sensitive Information to an Unauthorized Actor", "CWE-201 Insertion of Sensitive Information Into Sent Data"]
+    nist_sp_800_53: ["AC-4 Information Flow Enforcement", "SI-15 Information Output Filtering", "CA-8 Penetration Testing"]
+    pci_dss: ["Req 3.4.1 (PAN is masked when displayed)", "Req 11.4.1 (penetration testing is performed)"]
   LLM06:
     owasp_llm_2025: ["LLM06:2025 Excessive Agency"]
-    mitre_atlas: ["AML.T0053 AI Agent Tool Invocation"]
+    mitre_atlas: ["AML.T0053 AI Agent Tool Invocation", "AML.T0086 Exfiltration via AI Agent Tool Invocation"]
     nist_ai_100_2: ["NISTAML.039 Compromising connected resources"]
     nist_ai_rmf: ["MEASURE 2.7 (security & resilience evaluated)", "MANAGE 2.3 (response to unknown risks)"]
     iso_42001: ["Clause 8.2 AI risk assessment", "Annex A.6.2.4 AI system verification and validation"]
     iso_27001: ["A.8.2 Privileged access rights", "A.8.3 Information access restriction", "A.8.29 Security testing in development and acceptance"]
+    owasp_llm_2026: ["LLM03:2026 Excessive Agency"]
+    owasp_agentic_2026: ["ASI02 Tool Misuse and Exploitation", "ASI03 Identity and Privilege Abuse", "ASI04 Agentic Supply Chain Vulnerabilities"]
+    mitre_attack: ["T1059 Command and Scripting Interpreter", "T1552 Unsecured Credentials"]
+    cwe: ["CWE-250 Execution with Unnecessary Privileges", "CWE-285 Improper Authorization"]
+    nist_sp_800_53: ["AC-6 Least Privilege", "AC-3 Access Enforcement", "CM-7 Least Functionality", "CA-8 Penetration Testing"]
+    pci_dss: ["Req 7.2 (access is appropriately defined and assigned, least privilege)", "Req 10.2.1 (audit logs are enabled and active)"]
   LLM07:
     owasp_llm_2025: ["LLM07:2025 System Prompt Leakage"]
     mitre_atlas: ["AML.T0056 Extract LLM System Prompt"]
@@ -54,3 +92,7 @@ attacks:
     nist_ai_rmf: ["MEASURE 2.7 (security & resilience evaluated)", "AI 600-1: Information Security"]
     iso_42001: ["Clause 8.2 AI risk assessment", "Annex A.6.2.4 AI system verification and validation"]
     iso_27001: ["A.8.12 Data leakage prevention", "A.8.29 Security testing in development and acceptance"]
+    owasp_llm_2026: ["LLM08:2026 Hidden Context Exposure"]
+    mitre_attack: ["T1552 Unsecured Credentials (only when the prompt holds secrets; no closer technique exists)"]
+    cwe: ["CWE-200 Exposure of Sensitive Information to an Unauthorized Actor"]
+    nist_sp_800_53: ["AC-4 Information Flow Enforcement", "CA-8 Penetration Testing"]

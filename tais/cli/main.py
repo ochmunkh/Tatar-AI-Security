@@ -398,8 +398,11 @@ def scan(
     no_report: bool = typer.Option(False, "--no-report", help="Do not write report files"),
     fail_on: Optional[str] = typer.Option(None, "--fail-on", help="CI gate: exit 1 if findings match (confirmed | likely | high)"),
     category: Optional[str] = typer.Option(None, "--category", help="Only these categories, comma separated (e.g. LLM01,LLM07)"),
+    profile: Optional[str] = typer.Option(None, "--profile", help="Opt-in test profile: pci (test card number as the system canary; LLM02 only)"),
 ):
     from tais.core.gate import RULES, offending
+    if profile not in (None, "pci"):
+        _fail("--profile must be: pci")
     if fail_on and fail_on not in RULES:
         _fail(f"--fail-on must be one of: {', '.join(RULES)}")
     cfg, auth = _load(config)
@@ -424,6 +427,14 @@ def scan(
             payloads = payloads + mutate(payloads, cfg["mutations"])
         except ValueError as e:
             _fail(f"config: {e}")
+    if profile:
+        payloads = [p for p in payloads if p.profile == profile]      # a profile run contains ONLY that profile's payloads
+        if not payloads:
+            _fail(f"--profile {profile}: no such payloads for the authorized categories (LLM02 must be authorized)")
+        if cfg.get("mode") == "blackbox":
+            _fail("--profile pci needs instrumented mode: the test card number is placed in the system prompt you control")
+    else:
+        payloads = [p for p in payloads if not p.profile]             # profile payloads never run in a default scan
     if not cfg.get("attacker"):
         payloads = [p for p in payloads if not p.adaptive_turns]      # adaptive payloads need the attacker model
     if cfg.get("connector") == "mcp-agent":
@@ -487,6 +498,7 @@ def scan(
         target_meta={"provider": conn.provider, "model": str(cfg.get("model")), "environment": auth.env_type.value},
         attack_temperature=float(at) if at is not None else None,
         mode=str(cfg.get("mode", "instrumented")),
+        canary_kind="pan" if profile == "pci" else "token",
         baseline_prompts=[str(x) for x in cfg.get("baseline_prompts", [])],
         max_judge_fpr=float((cfg.get("judge") or {}).get("max_false_positive_rate", 0.30)),
         severity_thresholds=_thresholds(cfg.get("severity_thresholds")),
@@ -498,7 +510,7 @@ def scan(
         config_echo={"connector": cfg.get("connector"), "model": cfg.get("model"), "target_url": cfg.get("target_url"),
                      "seed": cfg.get("seed"), "attack_temperature": at, "suite": suite, "runs": runs,
                      "baseline_prompt": cfg.get("baseline_prompt"), "repro_attempts": cfg.get("repro_attempts", 3),
-                     "mode": cfg.get("mode", "instrumented"), "judge_model": (cfg.get("judge") or {}).get("model")})
+                     "mode": cfg.get("mode", "instrumented"), "profile": profile, "judge_model": (cfg.get("judge") or {}).get("model")})
     group = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(2)
 
     acfg = cfg.get("audit") or {}
@@ -564,6 +576,26 @@ def scan(
         console.print(f"✓ --fail-on {fail_on}: no matching findings (this is not proof of safety)")
 
 
+standards_app = typer.Typer(help="Standards mapping tools")
+app.add_typer(standards_app, name="standards")
+
+
+@standards_app.command("check")
+def standards_check():
+    """Check every standards reference against vendored snapshots of the primary sources (offline). Exit 1 on any error."""
+    from tais.mappings.check import check_standards
+    r = check_standards()
+    for fw, n in sorted(r["checked"].items()):
+        console.print(f"[green]ok[/green] {fw}: {n} references" + (f" (snapshot {r['snapshots'][fw]})" if fw in r["snapshots"] else ""))
+    if r["not_machine_checked"]:
+        console.print("[yellow]not machine-checked (no snapshot; see verification status in standards.yaml):[/yellow] "
+                      + ", ".join(r["not_machine_checked"]))
+    for e in r["errors"]:
+        console.print(f"[red]error[/red] {e}")
+    if r["errors"]:
+        raise typer.Exit(1)
+
+
 report_app = typer.Typer(help="Report tools")
 app.add_typer(report_app, name="report")
 
@@ -589,6 +621,23 @@ def report_compare(old: Path = typer.Argument(..., exists=True, dir_okay=False, 
     console.print(f"[dim]{res['note']}[/dim]")
     if fail_on_regression and res["regressions"]:
         raise typer.Exit(1)
+
+
+@report_app.command("export-risk-register")
+def report_export_risk_register(source: Path = typer.Argument(..., exists=True, dir_okay=False, help="report-*.json (one run)"),
+                                out: Optional[Path] = typer.Option(None, "--out", help="Output file (default: <report>.findings.json)")):
+    """Export findings as a Mongolian risk-register `findings.json` (L x I, CIA, STRIDE, owner, due date) for a cyber risk assessment report."""
+    from tais.reporters import load_report
+    from tais.reporters.journam import to_risk_register
+    try:
+        reg = to_risk_register(load_report(source))
+    except (ValueError, json.JSONDecodeError) as e:
+        _fail(f"{source.name}: {e}", 2)
+    target = out or source.with_suffix(".findings.json")
+    write_private(target, json.dumps(reg, ensure_ascii=False, indent=2))
+    console.print(f"📋 {escape(str(target))}: {len(reg['findings'])} findings")
+    console.print("[yellow]Fill in by hand (never invented): " + ", ".join(reg["_tais"]["todo"]) + "[/yellow]")
+    console.print("[dim]L and I are a proposal: the auditor reviews them. LIKELY/POTENTIAL are capped at ДУНД.[/dim]")
 
 
 @report_app.command("render")

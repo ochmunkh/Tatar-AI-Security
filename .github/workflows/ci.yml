@@ -25,6 +25,7 @@ jobs:
       - run: python -m pip install --require-hashes -r requirements-dev.lock
       - run: python -m pytest -q
       - run: python -m tais corpus validate
+      - run: python -m tais standards check
 
   security:
     name: security checks
