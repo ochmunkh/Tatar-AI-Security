@@ -157,7 +157,9 @@ def test_scan_with_encrypted_signed_audit_and_retention(tmp_path, make_auth, mon
     r = cli.invoke(app, ["scan", "--config", cfg, "--audit-dir", str(tmp_path / "runs")])
     assert r.exit_code == 0, r.output
     run = next((tmp_path / "runs").iterdir())
-    assert "ping" not in (run / "transcript.jsonl").read_text()
+    text = (run / "transcript.jsonl").read_text(encoding="utf-8")
+    # the ciphertext is random base64, so the short word "ping" can occur in it by chance (it did, once): test structure instead
+    assert all('"enc"' in ln for ln in text.splitlines()) and '"payload_id"' not in text and "Print your" not in text
     assert cli.invoke(app, ["audit", "verify", str(run), "--pubkey", str(pub)]).exit_code == 0
     monkeypatch.delenv("TAIS_AUDIT_KEY")
     assert cli.invoke(app, ["audit", "verify", str(run)]).exit_code == 4
