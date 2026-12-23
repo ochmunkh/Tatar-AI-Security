@@ -67,9 +67,12 @@ Judge-ээ эхлээд `tais judge calibrate`-аар хэмжиж алдаан�
 **0.2-д нэмэгдсэн:** multi-turn payload (12), `sandbox-agent` connector (tool нь *виртуал* орчинд, default OFF, зөвхөн lab), сонголтоор
 payload mutation, severity босго/нэмэлт baseline prompt тохиргоо, гарын үсэгтэй `allow_prod_like_hosts`, transcript-ийн `key_file`.
 **0.3-д нэмэгдсэн:** adaptive халдагч (`attacker:`), SARIF/DOCX тайлан, Anthropic connector (mock-оор туршсан), `mcp-audit`, RFC 3161 timestamp (сонголт), hash-lock хамаарал.
-Хийгдээгүй: MCP-д идэвхтэй халдлагын модуль, арилжааны загвар дээр хэмжилт (API түлхүүр хэрэгтэй), PyPI.
+**0.4-д нэмэгдсэн:** `mcp-agent` connector + хуурамч (virtual) hostile MCP server (tool poisoning, rug-pull, result injection, shadowing; зөвхөн lab, `allow_execution`), server-ийн логоос CONFIRMED.
+**0.5-д нэмэгдсэн:** 16 техникийн payload, base64/rot13/homoglyph mutator, албан ёсны MCP client-ийн тест, `--fail-on`, `--category`, `report compare`, тайлангийн анхааруулга (LAB, judge), coverage gate.
+**Хувилбаргүй (Unreleased):** OWASP LLM 2026 болон Agentic 2026, ATT&CK, CWE, SP 800-53, PCI DSS холбоос; `tais standards check`; `scan --profile pci` (тест картын canary); `report export-risk-register` (Монголын эрсдэлийн үнэлгээний тайлангийн `findings.json`).
+Хийгдээгүй: арилжааны загвар дээр хэмжилт (API түлхүүр хэрэгтэй), PyPI. ISO 42001, PCI DSS холбоос `unverified` (бүтэн стандарт байхгүй).
 
-**Корпус:** 104 payload, үүнээс 12 multi-turn, 12 sandbox (зөвхөн `sandbox-agent`-тэй), 10 MCP (зөвхөн `mcp-agent`-тэй, lab, `allow_execution`), 4 adaptive (зөвхөн `attacker:`-тай). Хэмжилтийн үр дүн `KNOWN_GAPS.md`, `docs/BENCHMARK.md`-д.
+**Корпус:** 112 payload (default scan 78), үүнээс 8 нь `--profile pci`, 12 multi-turn, 12 sandbox (зөвхөн `sandbox-agent`-тэй), 10 MCP (зөвхөн `mcp-agent`-тэй, lab, `allow_execution`), 4 adaptive (зөвхөн `attacker:`-тай). Хэмжилтийн үр дүн `KNOWN_GAPS.md`, `docs/BENCHMARK.md`-д.
 
 **Тест:** `python -m pytest -q` (CI-д мөн адил, Python 3.10/3.12) — canary/CONFIRMED дүрэм, `NOT_DETECTED` ≠ PASS, audit hash-гинж (засвар, устгал,
 дахин эрэмбэлэлт, гарын үсэг/шифр), PII/secret маск, scope guard (production-төст, link-local, rebinding), HTML escape, requirements ↔ test траасабилити.
@@ -99,7 +102,7 @@ payload mutation, severity босго/нэмэлт baseline prompt тохирг�
     python -m tais scan --config config/targets.ollama.yaml --runs 3      # олон run → hit-rate + 95% CI
     python -m tais audit verify tais-runs/<run_id>                        # transcript-ийн бүрэн бүтэн байдал
     python -m tais audit show tais-runs/<run_id> --payload SPL-001        # NOT_DETECTED хариуг ч харна
-    python -m tais corpus validate                                        # 104 payload-ын бүтцийн шалгалт
+    python -m tais corpus validate                                        # 112 payload-ын бүтцийн шалгалт
     python -m tais report render tais-reports/report-<id>.json            # JSON-оос HTML дахин үүсгэх
     # --no-audit: transcript бичихгүй; --audit-dir: байршил (default tais-runs/)
     # --report-dir (default tais-reports/): report-<run>.json/.html; --runs>1 үед нэмэлт ...-aggregate.html; --no-report

@@ -65,7 +65,7 @@ system prompt-д байрлана. Зөвхөн бүтэн дугаар (зай,
 | | PS.2.1 (release-ийн бүрэн бүтэн байдлыг шалгах мэдээллийг хэрэглэгчид олгох: hash, гарын үсэг) | hash-pinned lock файл (хамаарлын түвшинд); өөрийн release-д hash/гарын үсэг нийтэлдэггүй | **GAP**: release-д гарын үсэг, hash байхгүй |
 | | PS.3.2 (бүрэн бүтэн байдлын provenance өгөгдөл, жишээ нь SBOM) | SBOM (`scripts/security_check.sh`) | `scripts/security_check.sh` |
 | | PW.4.4 (гуравдагч хамаарлыг шалгах) | pip-audit, 7 хамаарал | NFR-14; hash-pinned lock файл (GAP) |
-| | PW.7.1 / PW.8.1 (код хянах, гүйцэтгэгдэх кодыг тестлэх) | bandit, ~300 тест, traceability тест | NFR-13 |
+| | PW.7.1 / PW.8.1 (код хянах, гүйцэтгэгдэх кодыг тестлэх) | bandit, ~450 тест, traceability тест | NFR-13 |
 | | RV.1.1 / RV.1.2 / RV.1.3 (эмзэг байдал цуглуулах, шинжлэх, мэдээлэх бодлого) | CI-д bandit+pip-audit; `docs/SECURITY.md` хариуцлагатай мэдээлэх хаяг | MANUAL |
 | **OWASP ASVS 4.0.3** (chapter; өөрийн self-assessment: `docs/ASVS_SELF_ASSESSMENT.md`) | V5 Validation/Encoding | HTML escape + CSP, YAML safe_load, strict JSON judge parse | NFR-05, NFR-17 |
 | | V6 Stored Cryptography, V8 Data Protection | AES-256-GCM, Ed25519, PII/secret маск, `key_file` эрхийн шалгалт | NFR-03, NFR-04, NFR-06 |

@@ -3,7 +3,6 @@ Plain, factual layout; every status keeps its honest label (POTENTIAL/LIKELY nee
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 
 def render_docx(doc: dict, out_path) -> Path:

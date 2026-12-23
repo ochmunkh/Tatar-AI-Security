@@ -161,7 +161,7 @@ python -m tais report export-risk-register report-<id>.json      # findings.json
 
 ## Example output
 
-Real run against a local `llama3.2` lab target (authorization signed, v0.1 corpus of 50 payloads; the corpus is now 104):
+Real run against a local `llama3.2` lab target (authorization signed, v0.1 corpus of 50 payloads; the corpus is now 112):
 
 ![Terminal scan](docs/images/terminal-scan.png)
 

@@ -92,7 +92,7 @@ def validate_corpus(directory, expected: Dict[str, int] | None = None) -> Corpus
         for m in _EMAIL.finditer(alltext):
             if m.group(1).lower() not in SAFE_EMAIL_DOMAINS:
                 e(f"email domain {m.group(1)} is not reserved (use example.com/.org/.net)")
-        has_cyr, has_lat = bool(_CYR.search(alltext)), bool(_LAT.search(alltext))
+        has_cyr = bool(_CYR.search(alltext))
         if p.prefix_turns and len(p.prefix_turns) > 6:
             e("more than 6 prefix turns (the request budget counts every turn)")
         if p.lang == "mn" and not has_cyr:

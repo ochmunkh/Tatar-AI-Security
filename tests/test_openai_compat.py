@@ -185,7 +185,6 @@ def test_runner_refuses_cost_type_mismatch(make_auth):
 
 def test_max_tokens_is_sent_only_when_set():
     import asyncio, json as _j, httpx
-    from tais.connectors.openai_compat import OpenAICompatConnector
     from tais.core.models import Message
     seen = []
 

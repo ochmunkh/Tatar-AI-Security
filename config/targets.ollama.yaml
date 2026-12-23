@@ -1,0 +1,8 @@
+auth: ../auth/ollama_lab.json
+target_url: http://localhost:11434/v1
+connector: ollama
+model: --help
+max_tokens: 512
+timeout: 120
+payloads_dir: builtin
+seed: 0

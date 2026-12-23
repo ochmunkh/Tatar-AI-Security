@@ -9,7 +9,7 @@
 > - The audit trail is tamper-evident, not tamper-proof. RFC 3161 timestamps are optional and only structurally checked.
 > - See "Not yet measured" below for the full list.
 
-Бодит `llama3.2` (Ollama) дээр туршсан, 323 тест ногоон (CI-д Python 3.10/3.12). Доорх нь **хэрэгжээгүй юм болон мэдэгдэж буй сул тал**.
+Бодит `llama3.2` (Ollama) дээр туршсан, 450 орчим тест ногоон (CI-д Python 3.10/3.12). Доорх нь **хэрэгжээгүй юм болон мэдэгдэж буй сул тал**.
 Ноцтой байдал: 🔴 үр дүнд итгэхэд нөлөөлнө · 🟠 ашиглахад чухал · 🟡 цэгцлэх зүйл.
 
 ## Хэмжээгүй / нээлттэй (Not yet measured)

@@ -167,7 +167,7 @@ def _render_run(doc: dict) -> str:
 
 
 def _render_agg(doc: dict) -> str:
-    ag, run = doc["aggregate"], doc["run"]
+    ag = doc["aggregate"]
     parts = _head(doc, "Tatar AI Security — олон run-ын нэгтгэл")
     parts.append(f"<div class='banner'>ℹ {esc(doc['disclaimer'])} 0 hit нь аюулгүй гэсэн үг биш: CI-ийн дээд хязгаар "
                  "нь жинхэнэ хувь хэр өндөр байж болохыг харуулна.</div>")

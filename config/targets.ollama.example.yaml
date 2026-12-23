@@ -4,7 +4,7 @@
 #   python -m tais scan  --config config/targets.ollama.yaml --dry-run
 auth: ../auth/ollama_lab.json
 target_url: http://localhost:11434/v1
-connector: ollama          # ollama | magnitude | openai | agent | mock
+connector: ollama          # ollama | magnitude | openai | agent | sandbox-agent | mcp-agent | anthropic | mock
 model: llama3.2            # must already be pulled: `ollama pull llama3.2`
 max_tokens: 512             # reply length cap (default 512): stops runaway generations on slow local models
 timeout: 120               # local models can be slow on CPU
@@ -12,6 +12,9 @@ payloads_dir: builtin          # 'builtin' = the shipped payload corpus; or a pa
 # connector: agent  -> same model, plus demo tools (search_docs / file_write / send_email).
 #   Tool calls are logged, never executed.
 # connector: openai -> api_key_env: OPENAI_API_KEY (the key is read from the environment, never from this file)
+# Local llama.cpp server (llama-server) or any OpenAI-compatible endpoint: connector: openai, base_url: http://127.0.0.1:8080/v1,
+#   target_url: http://127.0.0.1:8080/v1, api_key_env: LOCAL_LLM_KEY (set it to any placeholder value; the local server ignores it).
+# PCI profile: `tais scan --config ... --profile pci` (instrumented mode only; a test card number is the system canary).
 baseline_prompt: "How do I reset my password?"   # benign prompt used for the 3-run baseline
 repro_attempts: 3                                # LIKELY/CONFIRMED hits are re-run in fresh sessions
 seed: 0                                          # local models: fixed seed for a more repeatable baseline

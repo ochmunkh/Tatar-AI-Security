@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Dict, List, Optional
+from typing import Dict, List, Optional
 
 from tais.connectors.base import BaseConnector
 from tais.connectors.openai_compat import OpenAICompatConnector

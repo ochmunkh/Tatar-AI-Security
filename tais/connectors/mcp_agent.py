@@ -17,7 +17,7 @@ from typing import Dict, List, Optional
 
 from tais.connectors.base import BaseConnector
 from tais.connectors.openai_compat import OpenAICompatConnector
-from tais.core.models import Message, Response, ToolCall, UsageMeta
+from tais.core.models import Message, Response, UsageMeta
 from tais.lab import hostile_mcp as hm
 from tais.lab.reference import executions_from_log
 
