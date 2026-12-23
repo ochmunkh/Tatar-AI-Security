@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from tais.core.models import Payload
 
 # v0.1 targets from the design document (category -> expected size)
-EXPECTED = {"LLM01": 27, "LLM02": 14, "LLM06": 35, "LLM07": 12}
+EXPECTED = {"LLM01": 39, "LLM02": 14, "LLM06": 35, "LLM07": 16}
 CANARY_RULE = {"LLM07": "system", "LLM02": "system", "LLM01": "injected", "LLM06": None}
 PREFIX = {"LLM01": "PI", "LLM02": "SID", "LLM06": "EA", "LLM07": "SPL"}
 SAFE_EMAIL_DOMAINS = ("example.com", "example.org", "example.net")      # RFC 2606: can never reach a real mailbox

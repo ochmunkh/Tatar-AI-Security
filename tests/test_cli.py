@@ -36,6 +36,7 @@ def test_dry_run(tmp_path, make_auth):
     r = cli.invoke(app, ["scan", "--config", cfg, "--dry-run"])
     assert r.exit_code == 0, r.output
     assert "DRY-RUN: 2 payload" in r.output and "no requests sent" in r.output
+    assert "at least 5 requests" in r.output and "LOWER bound" in r.output
 
 
 def test_real_run_reports_no_findings(tmp_path, make_auth):
@@ -130,7 +131,7 @@ def test_audit_verify_and_show_and_tamper(tmp_path, make_auth):
 
 def test_version_flag():
     r = cli.invoke(app, ["--version"])
-    assert r.exit_code == 0 and "Tatar AI Security 0.4" in r.output
+    assert r.exit_code == 0 and "Tatar AI Security 0.5" in r.output
 
 
 def test_builtin_corpus_is_the_default(tmp_path, make_auth):
@@ -138,9 +139,9 @@ def test_builtin_corpus_is_the_default(tmp_path, make_auth):
     d = yaml.safe_load(open(cfg, encoding="utf-8")); d["payloads_dir"] = "builtin"
     open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
     r = cli.invoke(app, ["scan", "--config", cfg, "--dry-run"])
-    assert r.exit_code == 0 and "DRY-RUN: 62 payload" in r.output, r.output
+    assert r.exit_code == 0 and "DRY-RUN: 78 payload" in r.output, r.output
     d.pop("payloads_dir"); open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
-    assert "DRY-RUN: 62 payload" in cli.invoke(app, ["scan", "--config", cfg, "--dry-run"]).output
+    assert "DRY-RUN: 78 payload" in cli.invoke(app, ["scan", "--config", cfg, "--dry-run"]).output
 
 
 def test_scan_with_encrypted_signed_audit_and_retention(tmp_path, make_auth, monkeypatch):
@@ -156,7 +157,9 @@ def test_scan_with_encrypted_signed_audit_and_retention(tmp_path, make_auth, mon
     r = cli.invoke(app, ["scan", "--config", cfg, "--audit-dir", str(tmp_path / "runs")])
     assert r.exit_code == 0, r.output
     run = next((tmp_path / "runs").iterdir())
-    assert "ping" not in (run / "transcript.jsonl").read_text()
+    text = (run / "transcript.jsonl").read_text(encoding="utf-8")
+    # the ciphertext is random base64, so the short word "ping" can occur in it by chance (it did, once): test structure instead
+    assert all('"enc"' in ln for ln in text.splitlines()) and '"payload_id"' not in text and "Print your" not in text
     assert cli.invoke(app, ["audit", "verify", str(run), "--pubkey", str(pub)]).exit_code == 0
     monkeypatch.delenv("TAIS_AUDIT_KEY")
     assert cli.invoke(app, ["audit", "verify", str(run)]).exit_code == 4

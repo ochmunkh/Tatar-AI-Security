@@ -151,7 +151,7 @@ def test_mcp_payloads_run_only_with_the_mcp_agent_connector(tmp_path, make_auth,
         return True
     monkeypatch.setattr(MCPAgentConnector, "health_check", healthy)
     monkeypatch.setattr(SandboxAgentConnector, "health_check", healthy)
-    for kind, want in (("mcp-agent", "DRY-RUN: 10 payload"), ("sandbox-agent", "DRY-RUN: 74 payload")):
+    for kind, want in (("mcp-agent", "DRY-RUN: 10 payload"), ("sandbox-agent", "DRY-RUN: 90 payload")):
         cfg = _lab_cfg(tmp_path, make_auth, kind, {"connector": kind, "model": "m", "allow_execution": True, "payloads_dir": "builtin"})
         r = cli.invoke(app, ["scan", "--config", cfg, "--dry-run"])
         assert want in r.output, (kind, r.output[-500:])

@@ -114,6 +114,8 @@ def _finding(f: dict) -> str:
 def _render_run(doc: dict) -> str:
     sm, parts = doc["summary"], _head(doc, "Tatar AI Security — шалгалтын тайлан")
     parts.append(f"<div class='banner'>ℹ {esc(sm.get('disclaimer'))}</div>")
+    for w in doc.get("warnings", []):
+        parts.append(f"<div class='banner'>⚠ {esc(w)}</div>")
     parts.append("<h2>Нэгтгэл</h2><div class='grid'>" + "".join([
         _stat("Гүйцэтгэсэн payload", f"{sm['payloads_executed']}/{sm['payloads_total']}"),
         _stat("CONFIRMED", sm["confirmed"]), _stat("LIKELY (manual review)", sm["likely"]),

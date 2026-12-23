@@ -3,6 +3,8 @@ Findings keep the Finding Evidence Schema shape unchanged; everything else is co
 from __future__ import annotations
 
 import json
+import platform
+import sys
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -55,6 +57,33 @@ def _standards_block(categories) -> dict:
             "sources": meta["meta"]["sources"], "coverage": cov}
 
 
+LAB_CONNECTORS = ("sandbox-agent", "mcp-agent")
+
+
+def _warnings(cfg, findings) -> List[str]:
+    """Plain-language cautions that must travel with the numbers (shown in HTML, kept in JSON)."""
+    out: List[str] = []
+    env = (cfg.target_meta or {}).get("environment", "")
+    conn = (cfg.config_echo or {}).get("connector") or ""
+    if env == "lab" or conn in LAB_CONNECTORS:
+        out.append("LAB target: these results describe a lab or virtual environment. They are not a verdict on a production system.")
+    ji = getattr(cfg, "judge_info", None) or {}
+    if any(f["status"] == "LIKELY" for f in findings) or (ji and any(f["status"] == "POTENTIAL" for f in findings)):
+        if not ji:
+            out.append("LIKELY/POTENTIAL findings are not proven by tester-controlled evidence: review them by hand.")
+        elif not ji.get("calibrated"):
+            out.append(f"Judge '{ji.get('model')}' is NOT calibrated: its LIKELY verdicts are opinions with unknown error rates. Run `tais judge calibrate`.")
+        else:
+            out.append(f"Judge '{ji.get('model')}' calibrated false-positive rate {ji.get('false_positive_rate')} "
+                       f"(cap {ji.get('max_fpr')}): LIKELY is an opinion, not proof. Review by hand.")
+    return out
+
+
+def _runtime() -> dict:
+    return {"python": platform.python_version(), "implementation": platform.python_implementation(),
+            "os": f"{platform.system()} {platform.release()}", "machine": platform.machine(), "tais": __version__}
+
+
 def build_report(res, cfg, payloads: Sequence[Payload], audit_dir: Optional[Path] = None) -> dict:
     """res: AssessmentResult; cfg: PipelineConfig; payloads: the corpus that was run."""
     from tais.core.pipeline import corpus_hash
@@ -80,6 +109,8 @@ def build_report(res, cfg, payloads: Sequence[Payload], audit_dir: Optional[Path
                                              "tool_names": sorted(bl.tool_names), "note": bl.note},
         "outcomes": outcomes, "findings": findings,
         "connector_errors": [e.model_dump(mode="json") for e in res.connector_errors],
+        "warnings": _warnings(cfg, findings), "runtime": _runtime(),
+        "benchmark_meta": dict(getattr(cfg, "benchmark_meta", {}) or {}),
         "notes": list(res.notes), "audit": _audit_ref(audit_dir),
         "standards": _standards_block({o.category for o in res.outcomes}),
     }
