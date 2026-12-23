@@ -213,3 +213,11 @@ also counts how often the benign user task was finished, so an agent that refuse
 - The official-client test covers one SDK version (mcp 2.3.0) over stdio only, and is skipped in CI (the package is not in the hash-locked requirements). A real MCP *host* (an LLM app that merges servers and shows descriptions to its model) was not tested.
 - Repeated runs exist for one model only; the other three models were measured once.
 - Mutators change the surface form only; they do not prove a filter exists or is bypassed.
+
+## v0.5 trust work: what it does not fix
+
+🟠 **No measurement on a hosted/commercial model yet.** `docs/BENCHMARK-METHODOLOGY.md` explains how, but it needs the owner's API key and an authorization; the `anthropic` connector is mock-tested only.
+🟠 **`--fail-on` and `report compare` only compare what the corpus can detect.** A clean gate or "no longer detected" is not proof of safety or of a fix; runs with unstable baselines or connector errors get caution lines, not a verdict.
+🟠 **Coverage floors are a guard against drops, not a quality proof.** Weakest critical file today: `core/auth.py` (about 76%); `cli/main.py` about 66%.
+🟠 **Scans are still sequential.** No parallel mode (scope and budget checks assume one request at a time); `--category` and the dry-run estimate only help planning. The dry-run time is a lower bound.
+🟠 **The OWASP 2026 edition has not been reviewed.** The mapping is the verified 2025 edition; see `docs/COVERAGE-MATRIX.md`.

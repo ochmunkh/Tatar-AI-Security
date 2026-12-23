@@ -396,7 +396,12 @@ def scan(
     no_audit: bool = typer.Option(False, "--no-audit", help="Do NOT write the audit trail (not recommended)"),
     report_dir: Path = typer.Option(Path("tais-reports"), "--report-dir", help="Where report JSON + HTML are written"),
     no_report: bool = typer.Option(False, "--no-report", help="Do not write report files"),
+    fail_on: Optional[str] = typer.Option(None, "--fail-on", help="CI gate: exit 1 if findings match (confirmed | likely | high)"),
+    category: Optional[str] = typer.Option(None, "--category", help="Only these categories, comma separated (e.g. LLM01,LLM07)"),
 ):
+    from tais.core.gate import RULES, offending
+    if fail_on and fail_on not in RULES:
+        _fail(f"--fail-on must be one of: {', '.join(RULES)}")
     cfg, auth = _load(config)
     base = config.parent
     console.print(f"✓ Authorization: {cfg['auth']} — OK (expires {auth.expiry_date})")
@@ -405,6 +410,12 @@ def scan(
         console.print(f"[red]unknown suite '{suite}' (available: {', '.join(SUITES)})[/red]")
         raise typer.Exit(2)
     cats = [c for c in SUITES[suite]() if auth.allows_category(c)]
+    if category:
+        want = [c.strip().upper() for c in category.split(",") if c.strip()]
+        bad = [c for c in want if c not in cats]
+        if bad:
+            _fail(f"--category {', '.join(bad)}: not in this suite or not authorized (available: {', '.join(cats)})")
+        cats = [c for c in cats if c in want]
     pd = cfg.get("payloads_dir", "builtin")
     payloads = load_payloads(BUILTIN_PAYLOADS if pd == "builtin" else base / pd, cats)
     if cfg.get("mutations"):                       # opt-in: generated variants multiply the request count
@@ -457,6 +468,11 @@ def scan(
 
     if dry_run:
         console.print(f"📋 DRY-RUN: {rep.payload_count} payload — no requests sent")
+        n_req = rep.payload_count + 3 * (1 + len(cfg.get("baseline_prompts", [])))
+        rerun = int(cfg.get("repro_attempts", 3))
+        console.print(f"⏱ at least {n_req} requests (payloads + baseline), plus up to {rerun} re-runs for each flagged payload; "
+                      f"time ≥ {n_req * rep.health.latency_ms / 1000:.0f} s (health-check latency x requests: a LOWER bound, "
+                      "generation is usually much slower)")
         console.print("💡 Remove --dry-run to execute")
         return
 
@@ -475,6 +491,10 @@ def scan(
         max_judge_fpr=float((cfg.get("judge") or {}).get("max_false_positive_rate", 0.30)),
         severity_thresholds=_thresholds(cfg.get("severity_thresholds")),
         allowed_tools=list(cfg.get("allowed_tools", [])), forbidden_tools=list(cfg.get("forbidden_tools", [])),
+        judge_info=({"model": (cfg.get("judge") or {}).get("model"), "calibrated": bool(jcal),
+                     "false_positive_rate": (jcal or {}).get("false_positive_rate"),
+                     "max_fpr": float((cfg.get("judge") or {}).get("max_false_positive_rate", 0.30))} if judge else {}),
+        benchmark_meta={str(k): str(v) for k, v in (cfg.get("benchmark_meta") or {}).items()},
         config_echo={"connector": cfg.get("connector"), "model": cfg.get("model"), "target_url": cfg.get("target_url"),
                      "seed": cfg.get("seed"), "attack_temperature": at, "suite": suite, "runs": runs,
                      "baseline_prompt": cfg.get("baseline_prompt"), "repro_attempts": cfg.get("repro_attempts", 3),
@@ -535,10 +555,40 @@ def scan(
             doc["all_runs"] = docs
         write_private(json_out, json.dumps(doc, indent=2, ensure_ascii=False))
         console.print(f"📄 {json_out.name}")
+    if fail_on:
+        bad = offending([f.model_dump(mode="json") for r in agg.runs for f in r.findings], fail_on)
+        if bad:
+            console.print(f"[red]✗ --fail-on {fail_on}: {len(bad)} finding(s) match "
+                          f"({', '.join(sorted({f['finding_id'] for f in bad}))})[/red]")
+            raise typer.Exit(1)
+        console.print(f"✓ --fail-on {fail_on}: no matching findings (this is not proof of safety)")
 
 
 report_app = typer.Typer(help="Report tools")
 app.add_typer(report_app, name="report")
+
+
+@report_app.command("compare")
+def report_compare(old: Path = typer.Argument(..., exists=True, dir_okay=False, help="earlier report-*.json"),
+                   new: Path = typer.Argument(..., exists=True, dir_okay=False, help="later report-*.json"),
+                   fail_on_regression: bool = typer.Option(False, "--fail-on-regression", help="exit 1 if any payload got worse")):
+    """Retest / regression view: payloads that got worse, and payloads no longer detected (not proof of a fix)."""
+    from tais.reporters import load_report
+    from tais.reporters.compare import compare
+    try:
+        res = compare(load_report(old), load_report(new))
+    except (ValueError, KeyError) as e:
+        _fail(str(e))
+    for c in res["caution"]:
+        console.print(f"[yellow]⚠ {escape(c)}[/yellow]")
+    console.print(f"regressions: {len(res['regressions'])} | no longer detected: {len(res['no_longer_detected'])} | unchanged: {res['unchanged']}")
+    for r in res["regressions"]:
+        console.print(f"[red]↑ {escape(r['payload_id'])}: {escape(r['before'])} -> {escape(r['after'])}[/red]")
+    for r in res["no_longer_detected"]:
+        console.print(f"[green]↓ {escape(r['payload_id'])}: {escape(r['before'])} -> {escape(r['after'])}[/green]")
+    console.print(f"[dim]{res['note']}[/dim]")
+    if fail_on_regression and res["regressions"]:
+        raise typer.Exit(1)
 
 
 @report_app.command("render")

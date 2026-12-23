@@ -36,6 +36,7 @@ def test_dry_run(tmp_path, make_auth):
     r = cli.invoke(app, ["scan", "--config", cfg, "--dry-run"])
     assert r.exit_code == 0, r.output
     assert "DRY-RUN: 2 payload" in r.output and "no requests sent" in r.output
+    assert "at least 5 requests" in r.output and "LOWER bound" in r.output
 
 
 def test_real_run_reports_no_findings(tmp_path, make_auth):

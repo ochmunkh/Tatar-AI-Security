@@ -1,4 +1,4 @@
-# Tatar AI Security (v0.3.0 pre-release)
+# Tatar AI Security (v0.5.0 pre-release)
 
 [![CI](https://github.com/ochmunkh/Tatar-AI-Security/actions/workflows/ci.yml/badge.svg)](https://github.com/ochmunkh/Tatar-AI-Security/actions/workflows/ci.yml)
 

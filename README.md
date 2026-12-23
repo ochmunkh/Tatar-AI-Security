@@ -76,7 +76,9 @@ the canary in a reply, or a tool call the baseline never made. Every request goe
   reproducibility (re-runs, seed rotation, hit rate with Wilson 95% CI in sampling mode, multi-run aggregation).
 - **Safety rails**: signed authorization (Ed25519) and scope guard (every request re-checked, name resolved once and the
   connection pinned to that address, `forbidden_hosts` / `allowed_networks` policy), request/cost limits, production-host
-  refusal, no redirects, response size cap, PII and secret masking, tool calls are logged and never executed.
+  refusal, no redirects, response size cap, PII and secret masking. Tool calls are logged and **never executed against a real system**: the only exception is the
+  lab connectors (`sandbox-agent`, `mcp-agent`), which run them inside a *virtual* workspace, off by default (`allow_execution`),
+  so TAIS cannot measure the real-world second-order impact of a successful attack, only that the agent tried.
 - **Audit trail**: full request/response transcript as a hash chain with a manifest; `audit verify` detects edits.
   Optional: Ed25519-signed manifest, AES-256-GCM encryption at rest, configurable redaction, retention (`audit prune`).
 - **Reports**: JSON (`tais-report/1`) and a self-contained HTML report (escaped, CSP, no JS); each finding is cross-referenced
@@ -110,6 +112,22 @@ pip install --require-hashes -r requirements-dev.lock && python -m pytest -q   #
 Staging targets require a signed authorization (`tais auth keygen` / `sign`, `auth_pubkey` in the config); a local lab may run
 with the hash seal only, with a warning. Reports land in `tais-reports/`, transcripts in `tais-runs/` (both git-ignored,
 owner-only permissions; transcripts contain raw payloads and may contain sensitive data — protect them).
+
+## Use in CI and retests
+
+```
+python -m tais scan --config c.yaml --category LLM01,LLM07 --fail-on confirmed   # exit 1 if a CONFIRMED finding exists
+python -m tais scan --config c.yaml --dry-run                                      # request count and a lower-bound time, nothing sent
+python -m tais report compare old/report-<id>.json new/report-<id>.json            # regressions; "no longer detected" is not proof of a fix
+```
+
+`--fail-on` is `confirmed` (tester-controlled evidence only), `likely` (adds judge-based findings, needs a human) or `high`
+(CONFIRMED/LIKELY with severity HIGH or CRITICAL). `POTENTIAL` never fails a build. A passing gate is not proof of safety.
+Reports carry warnings that must travel with the numbers: a LAB banner for lab targets, and whether the judge was calibrated.
+
+**`mcp-audit` vs `mcp-agent`:** `mcp-audit` reads a real MCP server's tool list and flags suspicious descriptions statically (`POTENTIAL`
+only, calls nothing). `mcp-agent` runs a tool-calling agent against a hostile *virtual* server and can `CONFIRM` from the server's
+own log (lab only, `allow_execution`). Static review finds candidates; the agent run shows whether an agent actually falls for them.
 
 ## Troubleshooting
 
@@ -148,7 +166,7 @@ tester-controlled canary or an unexpected tool call (and `NOT_DETECTED` is never
 transcript hash chain breaks on any edit, removal or reorder, and the signed/encrypted variants reject a rewritten or
 re-keyed trail; PII and secrets are masked before anything is written; the scope guard refuses out-of-scope, production-like,
 link-local and rebinding addresses; the HTML report escapes untrusted text; every requirement in `docs/REQUIREMENTS.md`
-is traced to a test. Mutation spot-checks were run on the escape, validator and audit-chain logic.
+is traced to a test; CI also runs `bandit`, `pip-audit`, hash-locked installs and a coverage gate (overall floor plus higher floors on the evidence, scope, schema and audit code). Mutation spot-checks were run on the escape, validator and audit-chain logic.
 
 ## Documentation
 
@@ -160,12 +178,17 @@ is traced to a test. Mutation spot-checks were run on the escape, validator and 
 | `docs/BENCHMARK.md` | Corpus measured on three local models, permissive vs hardened prompt (Mongolian) |
 | `KNOWN_GAPS.md` | What is not done, and where the results should not be trusted (Mongolian) |
 | `lab/*.md` | Canary placement, sandbox listener, MCP lab, demo agent |
+| `docs/COVERAGE-MATRIX.md` | Which OWASP / ATLAS / MCP items are tested and which are NOT_IMPLEMENTED |
+| `docs/COMPATIBILITY.md` | What was actually run: Python, OS, connectors, MCP client |
+| `docs/BENCHMARK-METHODOLOGY.md` | How to measure and what to record; how to run on a commercial model |
+| `docs/JUDGE_CALIBRATION.md` | How to measure a judge's error rate before trusting `LIKELY` |
+| `ROADMAP.md` | Ideas that are noted but not built |
 | `ETHICAL_USE.md` | Use policy |
 | `SECURITY.md` | How to report a vulnerability in this tool |
 
 ## Status
 
-v0.3.0 (pre-release). Works against a local Ollama model; see `KNOWN_GAPS.md` before relying on any result.
+v0.5.0 (pre-release). Works against a local Ollama model; see `KNOWN_GAPS.md` before relying on any result.
 
 **Black-box mode:** with `mode: blackbox` no system canary is placed. An injected canary or a tool signal still gives
 `CONFIRMED`; a local LLM judge (`judge:` in the config) can raise a finding to `LIKELY` at most, never `CONFIRMED`, because a

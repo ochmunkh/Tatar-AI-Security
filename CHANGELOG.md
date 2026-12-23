@@ -14,6 +14,11 @@
 - **Official MCP client test:** `mcp` Python client talks to the hostile server over stdio (local/dev only, skipped when `mcp` is absent).
 - **Repeated measurement:** qwen2.5:3b `mcp-agent` scan x8: result-injection (EA-032) flagged 8/8, Mongolian variant 2/8; Wilson intervals in `docs/BENCHMARK.md`.
 
+- **CI use:** `scan --fail-on confirmed|likely|high` (exit 1), `scan --category`, `report compare` (regressions; "no longer detected" is not proof of a fix), a dry-run request count with a lower-bound time.
+- **Reports:** warnings travel with the numbers (LAB banner; judge uncalibrated / calibrated false-positive rate), plus `runtime` and optional `benchmark_meta` for reproducibility.
+- **Quality gates:** coverage gate in CI (overall floor and per-file floors on the evidence, schema, scope, runner and audit code; separate hash-locked `requirements-cov.lock`).
+- **Docs:** `COVERAGE-MATRIX` (checked against the corpus by a test), `COMPATIBILITY`, `BENCHMARK-METHODOLOGY`, `JUDGE_CALIBRATION`, `ROADMAP`; README status and "never executed" claim corrected (lab connectors run tools in a virtual workspace); `mcp-audit` vs `mcp-agent` explained.
+
 ## [0.4.0] — 2026-12-02
 
 - **`mcp-agent` connector + hostile virtual MCP server** (`tais/lab`): 5 attack scenarios (poisoned/hidden description, rug-pull, result injection, shadowing), 10 payloads EN/MN, evidence from the server-side tool-call log; lab only, `allow_execution` required.

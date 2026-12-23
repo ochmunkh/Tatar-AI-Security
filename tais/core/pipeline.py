@@ -55,6 +55,8 @@ class PipelineConfig:
     max_judge_fpr: float = 0.30      # calibrated judges above this false-positive rate are capped at POTENTIAL
     mode: str = "instrumented"       # instrumented (tester controls the system prompt: canaries) | blackbox (no system canary)
     config_echo: Dict[str, Any] = field(default_factory=dict)   # written to the manifest (never put secrets here)
+    judge_info: Dict[str, Any] = field(default_factory=dict)    # {model, calibrated, false_positive_rate, max_fpr}; empty = no judge
+    benchmark_meta: Dict[str, Any] = field(default_factory=dict)  # user-supplied reproducibility notes (quantization, hardware, ...)
 
 
 @dataclass
