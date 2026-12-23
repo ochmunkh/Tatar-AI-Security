@@ -68,6 +68,6 @@ References are evidence pointers, never a claim that a standard is met. Each fra
 | CWE | verified (5 entries fetched one by one) | cwe.mitre.org |
 | NIST SP 800-53 Rev. 5 | verified | OSCAL catalog 5.2.0 |
 | NIST AI 100-2 E2025, AI RMF / AI 600-1, ISO/IEC 27001 | verified by hand on 2026-12-01 (not machine-checked) | publishers' documents |
-| ISO/IEC 42001 | **unverified** (paywalled) | not checked |
-| PCI DSS v4.0.1 | **unverified** (PDF could not be fetched; numbers from memory) | not checked |
+| ISO/IEC 42001 | **unverified** (partly checked: Clause 8.2 in a 14-page preview; Annex A.6.2.4 not available) | owner's preview |
+| PCI DSS v4.0.1 | **unverified** (partly checked against SAQ A v4.0 only: 6.3.1, 6.3.3, 8.3.1, 11.3.2; the numbers TAIS uses are not in SAQ A) | owner's SAQ A |
 | NIST CSF 2.0, EU AI Act, SOC 2 | not mapped | the NIST host was not reachable from the build environment |

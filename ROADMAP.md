@@ -37,8 +37,8 @@ Most techniques have 2-4 payloads; one payload resisted says little. Keep them h
 
 ### Verify what is still unverified
 
-- ISO/IEC 42001: check Clause 8.2 and Annex A.6.2.4 titles against a copy of the standard (owner supplies it).
-- PCI DSS v4.0.1: check the requirement numbers used (3.4.1, 6.2.4, 7.2, 10.2.1, 11.4.1) against the PDF from the PCI SSC document library (it could not be fetched from the build environment).
+- ISO/IEC 42001: Clause 8.2 is confirmed from a 14-page preview; Annex A.6.2.4 needs the full standard (Annex A is not in the preview).
+- PCI DSS v4.0.1: the owner's copy is SAQ A v4.0, which does not contain the numbers used (3.4.1, 6.2.4, 7.2, 10.2.1, 11.4.1). Needs the full standard (PCI SSC document library).
 - OWASP Agentic 2026 and the LLM 2026 detail pages other than LLM03 / LLM08: read them and confirm which risk fits which category.
 - Full CWE catalog snapshot (only the 5 referenced entries are checked today), and NIST CSF 2.0 (host unreachable from the build environment).
 

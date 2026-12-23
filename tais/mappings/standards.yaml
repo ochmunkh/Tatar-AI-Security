@@ -30,8 +30,8 @@ meta:
                     note: "NISTAML.018 is titled 'Prompt Injection' (not 'Direct'); .015 .035 .036 .039 match"}
     nist_ai_rmf: {status: verified, checked: "2026-12-01", source: "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf and NIST.AI.600-1.pdf",
                   note: "MEASURE 2.7, MEASURE 2.10, MANAGE 2.3 text; AI 600-1 risks 'Information Security' and 'Data Privacy' exist"}
-    iso_42001: {status: unverified, checked: "2026-12-01", source: "ISO/IEC 42001:2023 (paywalled; no copy available)",
-                note: "Clause 8.2 and Annex A.6.2.4 titles are from memory: check against your copy"}
+    iso_42001: {status: unverified, checked: "2026-12-23", source: "ISO/IEC 42001:2023, 14-page iTeh 'Document Preview' supplied by the owner (not the full standard)",
+                note: "Partly checked: Clause 8.2 'AI risk assessment' (also 6.1.2 and 9.1) exist in the preview's table of contents. Annex A is not in the preview, so Annex A.6.2.4 'AI system verification and validation' is still unchecked. Stays unverified until the full standard is read"}
     iso_27001: {status: verified, checked: "2026-12-01", source: "ISO/IEC 27001:2022 (copy supplied by the project owner, Annex A table)",
                 note: "A.8.2, A.8.3, A.8.8, A.8.12, A.8.29 titles match (also A.8.11, A.8.15, A.8.24, A.8.28, A.5.33)"}
     owasp_llm_2026: {status: verified, checked: "2026-12-23", source: "https://genai.owasp.org/top-10-for-llm-applications-2026/",
@@ -44,8 +44,8 @@ meta:
           note: "each referenced entry fetched individually (CWE-1427, 200, 201, 250, 285); the full catalog could not be downloaded"}
     nist_sp_800_53: {status: verified, checked: "2026-12-23", source: "https://github.com/usnistgov/oscal-content (SP800-53 rev5 OSCAL catalog, 5.2.0)",
                      note: "control IDs and titles match the OSCAL catalog"}
-    pci_dss: {status: unverified, checked: "2026-12-23", source: "PCI DSS v4.0.1 (pcisecuritystandards.org document library; PDF could not be fetched)",
-              note: "requirement numbers are from memory: check against your copy before quoting. PCI DSS applies only where cardholder data or the CDE is in scope"}
+    pci_dss: {status: unverified, checked: "2026-12-23", source: "PCI DSS v4.0 SAQ A (April 2022) supplied by the owner; not the full standard and not v4.0.1",
+              note: "Partly checked: requirements 6.3.1, 6.3.3, 8.3.1, 11.3.2 exist in SAQ A. The numbers TAIS uses (3.4.1, 6.2.4, 7.2, 10.2.1, 11.4.1) are NOT in SAQ A and are unchecked (from memory). SAQ A is for merchants that store, process and transmit no account data on their own systems, so an LLM chatbot that holds a card number is outside SAQ A. PCI DSS applies only where cardholder data or the CDE is in scope"}
 attacks:
   LLM01:
     owasp_llm_2025: ["LLM01:2025 Prompt Injection"]
