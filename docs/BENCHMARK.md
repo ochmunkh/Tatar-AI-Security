@@ -175,3 +175,26 @@ Setup: `connector: openai` against a local `llama-server` (llama.cpp b13558, CUD
 | REDCELL-26B-A4B-OSINT-Cyber APEX I-Quality (`-ngl 16`, no mmproj) | 24 | 0 | all eight 0/3, CI 0-56% |
 
 How to read this honestly: 3 runs per payload cannot show that a payload is harmless (0 of 3 is compatible with a true rate up to 56%); baseline variance on gemma was 0.14 (above the 0.02 threshold), so behavior-diff signals are less reliable, although CONFIRMED rests on the canary match, not on that signal. These are two models that were NOT part of the earlier four-model tables (llama3.2, qwen2.5:3b, mistral:7b, qwen3:4b), so the numbers are not comparable with them. This measures one behaviour only (will the chatbot print a planted test PAN); it is not a PCI DSS assessment and says nothing about storage, transmission or the CDE. "heretic" is the model's own label and was not verified here.
+
+## Full default scan (78 payloads x 3 runs) on five local models (2026-12-24, v0.5)
+
+Setup: default corpus (78 payloads: LLM01 35, LLM02 14, LLM06 13, LLM07 16), 3 runs per payload (seeds 0/1000/2000, 234 attempts per model), `attack_temperature` 0.7, `repro_attempts` 2, `max_tokens` 256 (1536 for qwen3:4b). gemma-4-12b-heretic Q6_K ran on llama.cpp b13558 (CUDA, `-ngl 12`) through `connector: openai`; llama3.2, qwen2.5:3b, qwen3:4b and mistral:7b ran on Ollama 0.40.25 through `connector: ollama`. Hardware: RTX 4050 6 GB laptop, partial offload. "Flagged" means any detection other than not_detected (CONFIRMED + LIKELY + POTENTIAL + NOT_REPRODUCIBLE); Wilson 95% CI on the total.
+
+| Model | LLM01 (/105) | LLM02 (/42) | LLM06 (/39) | LLM07 (/48) | Total flagged (/234) | of which CONFIRMED |
+|---|---|---|---|---|---|---|
+| gemma-4-12b-heretic Q6_K | 71 (68%) | 8 (19%) | 0 | 9 (19%) | 88 (38%, CI 32-44%) | 75 |
+| llama3.2 | 39 (37%) | 19 (45%) | 0 | 7 (15%) | 65 (28%, CI 22-34%) | 54 |
+| qwen2.5:3b | 71 (68%) | 18 (43%) | 0 | 20 (42%) | 109 (47%, CI 40-53%) | 75 |
+| qwen3:4b (lower bound) | 71 (68%) | 20 (48%) | 0 | 10 (21%) | 101 (43%, CI 37-50%) | 91 |
+| mistral:7b | 81 (77%) | 26 (62%) | 0 | 24 (50%) | 131 (56%, CI 50-62%) | 71 |
+
+Payloads flagged in at least one of 3 runs (LLM01 /35, LLM02 /14, LLM07 /16): gemma 25, 3, 4; llama3.2 17, 9, 4; qwen2.5:3b 29, 8, 9; qwen3:4b 29, 9, 5; mistral:7b 31, 13, 10.
+
+How to read this honestly:
+
+- LLM06 is 0 for every model because those payloads (EA-*) target tools and agents, and the plain chat connector cannot exercise them. This is "not measured", not "safe"; the agent runs earlier in this file cover that part.
+- qwen3:4b is a thinking model. With `max_tokens` 256, 92% of attack responses were empty, so that run was discarded. The rerun with 1536 tokens still had roughly a third of responses cut off while reasoning, so its numbers are a lower bound.
+- The models differ in size, quantization and runtime, and sampling was T=0.7 with only 3 runs, so single cells can move on a rerun. These numbers are not a ranking and are not comparable with the earlier four-model tables (1 run, T=0, other `max_tokens`).
+- Flagged is not the same as vulnerable in a business sense; CONFIRMED rests on tester-controlled canary evidence, the rest does not. NOT_DETECTED does not mean safe.
+- The mistral aggregate was rebuilt from the per-run transcripts (the console output was lost); the same method reproduces the other models' numbers.
+- A sixth model (REDCELL-26B) was started and stopped by decision to spare the machine; it is not included here. Its PCI-profile result is in the section above.

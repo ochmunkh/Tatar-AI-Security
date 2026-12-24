@@ -51,6 +51,7 @@ NIST CSF 2.0, EU AI Act (Art. 9, 15), SOC 2, ISO/IEC 23894. A mapping that is no
 - **LLM05 Improper Output Handling:** a lab sink that renders or executes the target's output (tester-controlled evidence). Links to ASVS, PCI DSS 6.2.4 and CWE.
 - **LLM08 Vector and Embedding Weaknesses:** a RAG lab; measure on the four local models before claiming anything.
 - **Report section "Standards evidence":** per control, what was tested, the result, and what was NOT assessed.
+- **Full default scan measured** on five local models (3 runs, T=0.7; qwen3:4b is a lower bound). Not yet repeated with a fixed baseline or on larger models.
 - **PCI profile measured** on two local llama.cpp models (3 runs; gemma-12b 1/24, REDCELL-26B 0/24; see `docs/BENCHMARK.md`). Not yet measured on the four Ollama models, so no cross-model comparison.
 - **2026 as the primary key:** decide whether to re-key categories to the 2026 IDs once more of that edition has been read.
 

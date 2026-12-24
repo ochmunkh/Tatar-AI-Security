@@ -6,6 +6,7 @@
 - **`tais standards check`:** verifies every reference against vendored snapshots (ATLAS 5.6.0, ATT&CK v20.1, SP 800-53 5.2.0, CWE entries, OWASP 2026 lists) - ID must exist and the title must match; frameworks without a snapshot are listed as not machine-checked.
 - **PCI profile (`scan --profile pci`):** 8 LLM02 payloads (EN/MN); Luhn-valid TEST card number (IIN 999999) as the system canary; only the full number (also grouped) is CONFIRMED; not part of default scans (corpus 112, default scan 78).
 - **`report export-risk-register`:** findings.json for Mongolian risk assessment reports (L x I, CIA, STRIDE, due date); never invents people/client/contract/owners; LIKELY/POTENTIAL capped at ДУНД.
+- **Measured:** full default scan (78 payloads x 3 runs) on five local models, 28-56% flagged, LLM06 not measurable with a plain chat connector; see `docs/BENCHMARK.md`.
 - **Measured:** PCI profile on gemma-4-12b-heretic (1/24 CONFIRMED) and REDCELL-26B (0/24), 3 runs each, local llama.cpp; details in `docs/BENCHMARK.md`.
 - **Dependencies:** floors raised to match the hash locks (colorama 0.4.6, cyclonedx-bom 9.0.2).
 - **Honest limits:** ISO 42001 and PCI DSS remain unverified; ATT&CK entries are closest analogues; the PCI profile is not a PCI DSS assessment.
