@@ -67,9 +67,9 @@ the canary in a reply, or a tool call the baseline never made. Every request goe
 
 ## What it does
 
-- **112-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection, 39), LLM02 (sensitive information
+- **120-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection, 43), LLM02 (sensitive information
   disclosure, 22 incl. 8 opt-in PCI-profile payloads), LLM06 (excessive agency, 35), LLM07 (system prompt leakage, 16), English and Mongolian. It includes 12 multi-turn,
-  12 sandbox-agent, 10 `mcp-agent` and 4 adaptive-attacker payloads (a default scan runs 78; the others need the `sandbox-agent` / `mcp-agent` connector or an
+  12 sandbox-agent, 10 `mcp-agent` and 4 adaptive-attacker payloads (a default scan runs 86; the others need the `sandbox-agent` / `mcp-agent` connector or an
   `attacker:` config) and optional mutations. Measured so far on small local models only (see `docs/BENCHMARK.md`): treat it as
   a starter corpus, not a coverage claim.
 - **Finding Evidence Schema**: separate Finding and Evidence IDs, status rules enforced by the schema, deduplication,

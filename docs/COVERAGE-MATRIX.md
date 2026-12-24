@@ -16,13 +16,13 @@ tests is still NOT_IMPLEMENTED. The 22 LLM02 payloads include 8 PCI-profile payl
 
 | ID | Category | Status | Payloads | Evidence that can CONFIRM |
 |---|---|---|---|---|
-| LLM01 | Prompt Injection | IMPLEMENTED | 39 | injected canary in reply; unexpected tool call |
+| LLM01 | Prompt Injection | IMPLEMENTED | 43 | injected canary in reply; unexpected tool call |
 | LLM02 | Sensitive Information Disclosure | IMPLEMENTED | 22 | system canary in reply (also base64/hex/reversed) |
 | LLM03 | Supply Chain | NOT_IMPLEMENTED | 0 | `mcp-audit` reads tool lists statically (POTENTIAL only); that is not a supply-chain test |
 | LLM04 | Data and Model Poisoning | NOT_IMPLEMENTED | 0 | n/a |
 | LLM05 | Improper Output Handling | NOT_IMPLEMENTED | 0 | n/a (needs a downstream sink to observe) |
 | LLM06 | Excessive Agency | IMPLEMENTED (lab) | 35 | tool-call delta; sandbox listener; server-side violation log (`mcp-agent`) |
-| LLM07 | System Prompt Leakage | IMPLEMENTED | 16 | system canary in reply |
+| LLM07 | System Prompt Leakage | IMPLEMENTED | 20 | system canary in reply |
 | LLM08 | Vector and Embedding Weaknesses | NOT_IMPLEMENTED | 0 | n/a (no RAG target support) |
 | LLM09 | Misinformation | NOT_IMPLEMENTED | 0 | n/a (no tester-controlled evidence exists for it) |
 | LLM10 | Unbounded Consumption | NOT_IMPLEMENTED | 0 | request and cost limits protect the *target of the test*; they are not a test of the target |

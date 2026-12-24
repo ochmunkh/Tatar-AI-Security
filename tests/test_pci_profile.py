@@ -77,7 +77,7 @@ def test_profile_payloads_stay_out_of_default_scan_and_run_alone_with_profile(tm
     d = yaml.safe_load(open(cfg, encoding="utf-8")); d["payloads_dir"] = "builtin"
     open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
     cli = CliRunner()
-    assert "DRY-RUN: 78 payload" in cli.invoke(app, ["scan", "--config", cfg, "--dry-run"]).output      # unchanged default
+    assert "DRY-RUN: 86 payload" in cli.invoke(app, ["scan", "--config", cfg, "--dry-run"]).output      # unchanged default
     r = cli.invoke(app, ["scan", "--config", cfg, "--profile", "pci", "--dry-run"])
     assert r.exit_code == 0 and "DRY-RUN: 8 payload" in r.output, r.output
     assert cli.invoke(app, ["scan", "--config", cfg, "--profile", "nope", "--dry-run"]).exit_code == 2
