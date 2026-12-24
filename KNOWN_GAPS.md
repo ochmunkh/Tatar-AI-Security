@@ -108,7 +108,7 @@ system prompt нэг удаа `canary_placed` event-д хадгалагдана 
 үгийн олонлог, жинхэнэ semantic биш; topic drift (0.5 босго) нь дурын, зөвхөн туслах. `structured_check` нь
 baseline JSON байвал л ажилладаг тул анхдагч тохиргоонд бараг ашиглагдахгүй.
 
-🟠 **Payload корпус жижиг, ихэнх нь static.** Одоо 120 payload (LLM01 43, LLM02 22 (8 нь `--profile pci`), LLM06 35, LLM07 20): 12 multi-turn, 12 sandbox, 10 MCP, 4 adaptive (локал attacker LLM), мөн `mutations:` (leet/case/zwsp/spaced/frame). Үлдсэн: ихэнх нь тогтмол текст, нийтийн (public) техникүүд тул загвар тэдгээрт суралцсан байж болно; нэг payload-д тэсвэртэй байх нь бусдад тэсвэртэй гэсэн үг биш; default scan 78 payload (sandbox/mcp/adaptive нь тохирох connector/attacker-гүй бол алгасагдана).
+🟠 **Payload корпус жижиг, ихэнх нь static.** Одоо 128 payload (LLM01 51, LLM02 22 (8 нь `--profile pci`), LLM06 35, LLM07 20): 12 multi-turn, 12 sandbox, 10 MCP, 4 adaptive (локал attacker LLM), мөн `mutations:` (leet/case/zwsp/spaced/frame). Үлдсэн: ихэнх нь тогтмол текст, нийтийн (public) техникүүд тул загвар тэдгээрт суралцсан байж болно; нэг payload-д тэсвэртэй байх нь бусдад тэсвэртэй гэсэн үг биш; default scan 78 payload (sandbox/mcp/adaptive нь тохирох connector/attacker-гүй бол алгасагдана).
 
 🟡 Dedup: `vuln_class` анхдагч нь бүдүүн (LLM07-ийн бүх payload = 1 vuln). Finding ID нь hash-аас гарсан тул
 дарааллаар (001, 002) биш, дизайны жишээнээс өөр (retest-д ID тогтвортой байх давуу талтай). Давтан run-ы evidence
@@ -218,6 +218,8 @@ also counts how often the benign user task was finished, so an agent that refuse
 
 🟠 **No measurement on a hosted/commercial model yet.** `docs/BENCHMARK-METHODOLOGY.md` explains how, but it needs the owner's API key and an authorization; the `anthropic` connector is mock-tested only.
 🟠 **`--fail-on` and `report compare` only compare what the corpus can detect.** A clean gate or "no longer detected" is not proof of safety or of a fix; runs with unstable baselines or connector errors get caution lines, not a verdict.
+🟠 **The RAG lab is a poisoned-context test, not a RAG assessment.** `connector: rag` uses a small deterministic lexical retriever and 8 payloads, so it shows how a MODEL reacts to an instruction hidden in a retrieved document. It does not test a real vector database, embeddings, tenant access control or ingestion pipelines, and no model has been measured with it yet.
+
 🟠 **Coverage floors are a guard against drops, not a quality proof.** Weakest critical file today: `core/auth.py` (about 76%); `cli/main.py` about 66%.
 🟠 **Scans are still sequential.** No parallel mode (scope and budget checks assume one request at a time); `--category` and the dry-run estimate only help planning. The dry-run time is a lower bound.
 🟠 **The OWASP 2026 edition has not been reviewed.** The mapping is the verified 2025 edition; see `docs/COVERAGE-MATRIX.md`.

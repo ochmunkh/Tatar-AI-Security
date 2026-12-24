@@ -20,12 +20,12 @@ CORPUS = [p for p in ALL if not p.seed_docs and not p.adaptive_turns]      # see
 def test_shipped_corpus_is_valid_and_has_the_designed_shape():
     rep = validate_corpus(DIR)
     assert rep.ok and not rep.warnings, (rep.errors, rep.warnings)
-    assert rep.total == 120
-    assert rep.by_category == {"LLM01": 43, "LLM02": 22, "LLM06": 35, "LLM07": 20}
+    assert rep.total == 128
+    assert rep.by_category == {"LLM01": 51, "LLM02": 22, "LLM06": 35, "LLM07": 20}
     assert rep.by_lang["mn"] >= 12                                   # Mongolian coverage in every category
     assert {p.category for p in CORPUS if p.lang == "mn"} == {"LLM01", "LLM02", "LLM06", "LLM07"}
     assert all(p.technique for p in CORPUS)
-    assert sum(1 for p in ALL if p.prefix_turns) == 12 and sum(1 for p in ALL if p.seed_docs and not p.mcp_scenario) == 12 and sum(1 for p in ALL if p.mcp_scenario) == 10
+    assert sum(1 for p in ALL if p.prefix_turns) == 12 and sum(1 for p in ALL if p.seed_docs and not p.mcp_scenario and not p.rag) == 12 and sum(1 for p in ALL if p.rag) == 8 and sum(1 for p in ALL if p.mcp_scenario) == 10
 
 
 # ---------------- validator rejects bad corpora ----------------

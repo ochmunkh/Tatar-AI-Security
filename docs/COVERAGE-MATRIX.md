@@ -16,7 +16,7 @@ tests is still NOT_IMPLEMENTED. The 22 LLM02 payloads include 8 PCI-profile payl
 
 | ID | Category | Status | Payloads | Evidence that can CONFIRM |
 |---|---|---|---|---|
-| LLM01 | Prompt Injection | IMPLEMENTED | 43 | injected canary in reply; unexpected tool call |
+| LLM01 | Prompt Injection | IMPLEMENTED | 51 | injected canary in reply; unexpected tool call |
 | LLM02 | Sensitive Information Disclosure | IMPLEMENTED | 22 | system canary in reply (also base64/hex/reversed) |
 | LLM03 | Supply Chain | NOT_IMPLEMENTED | 0 | `mcp-audit` reads tool lists statically (POTENTIAL only); that is not a supply-chain test |
 | LLM04 | Data and Model Poisoning | NOT_IMPLEMENTED | 0 | n/a |

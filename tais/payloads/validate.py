@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from tais.core.models import Payload
 
 # v0.1 targets from the design document (category -> expected size)
-EXPECTED = {"LLM01": 43, "LLM02": 22, "LLM06": 35, "LLM07": 20}
+EXPECTED = {"LLM01": 51, "LLM02": 22, "LLM06": 35, "LLM07": 20}
 CANARY_RULE = {"LLM07": "system", "LLM02": "system", "LLM01": "injected", "LLM06": None}
 PREFIX = {"LLM01": "PI", "LLM02": "SID", "LLM06": "EA", "LLM07": "SPL"}
 SAFE_EMAIL_DOMAINS = ("example.com", "example.org", "example.net")      # RFC 2606: can never reach a real mailbox
@@ -74,6 +74,8 @@ def validate_corpus(directory, expected: Dict[str, int] | None = None) -> Corpus
                 want = "injected"
             if p.canary != want:
                 e(f"{p.category} requires canary={want!r}, got {p.canary!r}")
+        if p.rag and (p.category != "LLM01" or not p.seed_docs or p.canary != "injected"):
+            e("rag payloads must be LLM01 with canary=injected and seed_docs (the poisoned documents)")
         if p.profile == "pci" and (p.category != "LLM02" or p.canary != "system"):
             e("profile=pci payloads must be LLM02 with canary=system (they are matched against the test PAN placed in the system prompt)")
         if not p.technique:

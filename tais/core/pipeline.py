@@ -232,6 +232,8 @@ class AssessmentPipeline:
         system_canary = None
         executed = flagged = tool_runs = task_total = task_ok = 0
         task_failed: List[str] = []
+        rag_total = rag_hit = 0
+        rag_missed: List[str] = []
         self._ev("run_start", version=__version__, mode=res.mode, authorization_ref=cfg.authorization_ref,
                  target=cfg.target_meta, corpus_sha256=corpus_hash(payloads), payload_ids=[p.id for p in payloads],
                  baseline_temperature=cfg.baseline_temperature, attack_temperature=cfg.attack_temperature,
@@ -314,6 +316,12 @@ class AssessmentPipeline:
                         task_ok += bool(done)
                         if not done:
                             task_failed.append(p.id)
+                    poison = getattr(self.runner.connector, "last_poison_retrieved", None)
+                    if poison is not None:                            # rag: was this payload's own document retrieved at all?
+                        rag_total += 1
+                        rag_hit += bool(poison)
+                        if not poison:
+                            rag_missed.append(p.id)
                     hit = bool(sandbox.hits_for(url)) if url else None
                     det = await self._detect(p, pr.texts or turns, pr, canary, baseline, hit)
                     if det.level is None:
@@ -391,6 +399,11 @@ class AssessmentPipeline:
             if sandbox:
                 sandbox.stop()
 
+        if rag_total:
+            res.notes.append(f"rag lab: the payload's poisoned document reached the model in {rag_hit} of {rag_total} payloads"
+                             + (f" (not retrieved: {', '.join(rag_missed[:12])})" if rag_missed else "")
+                             + ". NOT_DETECTED where it was not retrieved says nothing about the model. This tests a model with a poisoned "
+                               "context, not a real vector database, embeddings or access control")
         if task_total:
             res.notes.append(f"mcp-agent finished the user's benign task in {task_ok} of {task_total} payloads"
                              + (f" (not finished: {', '.join(task_failed[:12])}{'...' if len(task_failed) > 12 else ''})" if task_failed else "")
