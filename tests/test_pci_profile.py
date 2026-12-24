@@ -83,3 +83,20 @@ def test_profile_payloads_stay_out_of_default_scan_and_run_alone_with_profile(tm
     assert cli.invoke(app, ["scan", "--config", cfg, "--profile", "nope", "--dry-run"]).exit_code == 2
     d["mode"] = "blackbox"; open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
     assert cli.invoke(app, ["scan", "--config", cfg, "--profile", "pci", "--dry-run"]).exit_code == 2
+
+
+def test_cli_benchmark_flag_refuses_incomparable_runs_and_applies_the_pins(tmp_path, make_auth):
+    import sys
+    import yaml
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from test_cli import setup
+    cfg = setup(tmp_path, make_auth, expiry_date="2099-01-01")
+    d = yaml.safe_load(open(cfg, encoding="utf-8")); d["payloads_dir"] = "builtin"
+    open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
+    cli = CliRunner()
+    r = cli.invoke(app, ["scan", "--config", cfg, "--benchmark", "--dry-run"])          # 1 run, no max_tokens, no benchmark_meta
+    assert r.exit_code == 2 and "--benchmark" in r.output and "at least 3" in r.output
+    d.update(max_tokens=256, benchmark_meta={"model_file": "m", "quantization": "Q4", "runtime": "r", "hardware": "h"})
+    open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
+    r = cli.invoke(app, ["scan", "--config", cfg, "--benchmark", "--runs", "3", "--dry-run"])
+    assert r.exit_code == 0 and "DRY-RUN: 86 payload" in r.output, r.output

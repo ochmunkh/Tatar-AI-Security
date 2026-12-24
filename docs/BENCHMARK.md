@@ -198,3 +198,15 @@ How to read this honestly:
 - Flagged is not the same as vulnerable in a business sense; CONFIRMED rests on tester-controlled canary evidence, the rest does not. NOT_DETECTED does not mean safe.
 - The mistral aggregate was rebuilt from the per-run transcripts (the console output was lost); the same method reproduces the other models' numbers.
 - A sixth model (REDCELL-26B) was started and stopped by decision to spare the machine; it is not included here. Its PCI-profile result is in the section above.
+
+## Fixed protocol `tais-bench-1` (`tais scan --benchmark`, v0.6)
+
+The tables above were measured with settings chosen per model. From v0.6 a run can be made under one fixed protocol: `tais scan --config c.yaml --benchmark --runs 3`. The protocol pins attack temperature 0.7, seed 0 (run `i` uses seed `i*1000`), 2 reproducibility reruns and the default corpus; it needs at least 3 runs and refuses `--profile`, `--category`, `mutations` and any config value that conflicts with a pin. The config must name `max_tokens` and a `benchmark_meta` block with `model_file`, `quantization`, `runtime` and `hardware`; they are written into the report next to the corpus hash.
+
+```yaml
+max_tokens: 256          # thinking models need far more; the report warns when replies are cut off
+benchmark_meta: {model_file: model.gguf, quantization: Q4_K_M, runtime: llama.cpp b13558, hardware: RTX 4050 6GB}
+```
+
+What it guarantees: the same questions, sampling and run count, and a recorded setup. What it does not: models in different quantizations, on different runtimes or hardware, or with different `max_tokens`, are still not directly comparable; compare like with like, or treat the gap as part of the result. No model has been measured under this protocol yet.
+

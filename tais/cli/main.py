@@ -399,6 +399,7 @@ def scan(
     fail_on: Optional[str] = typer.Option(None, "--fail-on", help="CI gate: exit 1 if findings match (confirmed | likely | high)"),
     category: Optional[str] = typer.Option(None, "--category", help="Only these categories, comma separated (e.g. LLM01,LLM07)"),
     profile: Optional[str] = typer.Option(None, "--profile", help="Opt-in test profile: pci (test card number as the system canary; LLM02 only)"),
+    benchmark: bool = typer.Option(False, "--benchmark", help="Fixed measurement protocol (tais-bench-1): >=3 runs, pinned sampling and seed, setup recorded; refuses anything that would make runs incomparable"),
 ):
     from tais.core.gate import RULES, offending
     if profile not in (None, "pci"):
@@ -406,6 +407,12 @@ def scan(
     if fail_on and fail_on not in RULES:
         _fail(f"--fail-on must be one of: {', '.join(RULES)}")
     cfg, auth = _load(config)
+    if benchmark:
+        from tais.core.benchmark import apply_benchmark
+        try:
+            cfg = apply_benchmark(cfg, runs, profile, category)
+        except ValueError as e:
+            _fail(f"--benchmark: {e}")
     base = config.parent
     console.print(f"✓ Authorization: {cfg['auth']} — OK (expires {auth.expiry_date})")
 
