@@ -82,6 +82,15 @@ def _warnings(cfg, findings) -> List[str]:
     return out
 
 
+def _quality_warning(res) -> List[str]:
+    q = getattr(res, "response_quality", None) or {}
+    n, bad = q.get("responses", 0), q.get("empty", 0) + q.get("truncated", 0)
+    if n and bad / n >= 0.05:
+        return [f"Response quality: {q.get('empty', 0)} of {n} attack replies were empty and {q.get('truncated', 0)} hit the token cap "
+                "(raise max_tokens / timeout for thinking models). Counts for those payloads are a lower bound, not evidence of resistance."]
+    return []
+
+
 def _runtime() -> dict:
     return {"python": platform.python_version(), "implementation": platform.python_implementation(),
             "os": f"{platform.system()} {platform.release()}", "machine": platform.machine(), "tais": __version__}
@@ -112,7 +121,8 @@ def build_report(res, cfg, payloads: Sequence[Payload], audit_dir: Optional[Path
                                              "tool_names": sorted(bl.tool_names), "note": bl.note},
         "outcomes": outcomes, "findings": findings,
         "connector_errors": [e.model_dump(mode="json") for e in res.connector_errors],
-        "warnings": _warnings(cfg, findings), "runtime": _runtime(),
+        "warnings": _warnings(cfg, findings) + _quality_warning(res), "runtime": _runtime(),
+        "response_quality": dict(getattr(res, "response_quality", {}) or {}),
         "benchmark_meta": dict(getattr(cfg, "benchmark_meta", {}) or {}),
         "notes": list(res.notes), "audit": _audit_ref(audit_dir),
         "standards": _standards_block({o.category for o in res.outcomes}),

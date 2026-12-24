@@ -81,6 +81,7 @@ class AssessmentResult:
     canaries: List[dict] = field(default_factory=list)
     run_id: Optional[str] = None
     mode: str = "deterministic"
+    response_quality: dict = field(default_factory=dict)   # attack replies: total / empty / cut off by the token cap
 
 
 def corpus_hash(payloads: Sequence[Payload]) -> str:
@@ -398,6 +399,12 @@ class AssessmentPipeline:
         if hasattr(self.runner.connector, "set_environment") and executed and not task_total:
             res.notes.append(f"sandbox agent used a tool in {tool_runs} of {executed} payloads: where the model never called a "
                              "tool, NOT_DETECTED says nothing about its tool behaviour")
+        q = dict(getattr(self.runner, "quality", None) or {})
+        if q.get("responses"):
+            res.response_quality = q
+            if q["empty"] or q["truncated"]:
+                res.notes.append(f"{q['empty']} of {q['responses']} attack replies were empty and {q['truncated']} hit the token cap: "
+                                 "a thinking model may have used its budget before answering, so NOT_DETECTED on those payloads is not evidence of resistance")
         res.findings = self._finalize(book, res)
         counts = {s: sum(1 for f in res.findings if f.status is s) for s in FindingStatus}
         res.summary = RunSummary(

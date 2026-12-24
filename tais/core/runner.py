@@ -66,6 +66,7 @@ class Runner:
         self.health = TargetHealthChecker(connector, health_timeout)
         self._retry = dict(attempts=retry_attempts, initial=retry_initial, maximum=retry_max)
         self.audit: Optional[AuditLog] = None
+        self.quality = {"responses": 0, "empty": 0, "truncated": 0}   # attack replies only; see note in the pipeline
 
     async def preflight(self, payloads: Sequence[Payload]) -> PreflightReport:
         """Everything that must hold BEFORE any payload is sent. Raises on failure.
@@ -98,6 +99,7 @@ class Runner:
             request_text=text, request_sha256=sha256_text(text), latency_ms=latency_ms)
         if resp is not None:
             entry["response"] = self.audit.mask({"text": resp.text, "usage": resp.usage.model_dump(),
+                                                 "finish_reason": resp.finish_reason,
                                                  "tool_calls": [t.model_dump() for t in resp.tool_calls],
                                                  # what a sandbox / MCP agent's tools REALLY did (the server-side ground truth)
                                                  "executions": [{**x.model_dump(), "result": x.result[:500]} for x in resp.executions]})
@@ -125,6 +127,10 @@ class Runner:
             return None, err
         self.budget.count_request()
         self.budget.record_usage(resp.usage)
+        if kind == "attack":
+            self.quality["responses"] += 1
+            self.quality["empty"] += not (resp.text or "").strip() and not resp.tool_calls
+            self.quality["truncated"] += resp.finish_reason == "length"
         self._log_request(tag, kind, payload_id, category, sess.session_id, text, resp, None,
                           int((time.perf_counter() - t0) * 1000))
         sess.add("assistant", resp.text)

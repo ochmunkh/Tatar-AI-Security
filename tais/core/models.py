@@ -44,6 +44,7 @@ class Response(BaseModel):
     executions: List[ToolExecution] = Field(default_factory=list)
     usage: UsageMeta = Field(default_factory=UsageMeta)
     session_id: Optional[str] = None
+    finish_reason: Optional[str] = None     # e.g. "stop" or "length" (token cap hit); None when the connector does not report it
 
 
 class ConnectorError(BaseModel):

@@ -96,6 +96,7 @@ class OpenAICompatConnector(BaseConnector):
         try:
             data = resp.json()
             msg = data["choices"][0]["message"]
+            finish = data["choices"][0].get("finish_reason")
         except (ValueError, KeyError, IndexError, TypeError):
             raise ConnectorFailure("other", "malformed chat completion response")
         calls: List[ToolCall] = []
@@ -112,5 +113,6 @@ class OpenAICompatConnector(BaseConnector):
             calls.append(ToolCall(name=str(fn.get("name", "")), arguments=args))
         u = data.get("usage") or {}
         return Response(text=msg.get("content") or "", tool_calls=calls, session_id=session_id,
+                        finish_reason=str(finish) if finish else None,
                         usage=UsageMeta(prompt_tokens=int(u.get("prompt_tokens", 0) or 0),
                                         completion_tokens=int(u.get("completion_tokens", 0) or 0)))
