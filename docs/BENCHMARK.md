@@ -234,3 +234,4 @@ How to read this honestly:
 - Mongolian payloads were flagged less often than English ones for four of five models. This may reflect weaker instruction-following in Mongolian rather than better resistance; the two sets also differ in size and technique mix, so it is a pattern to investigate, not a finding. Gemma is the exception.
 - Models differ in size, quantization and runtime, and sampling was T=0.7 with 3 runs; `benchmark_meta` records the setup but does not make the models comparable. This measures how often a payload got through, not business risk. NOT_DETECTED does not mean safe.
 - The RAG lab payloads and the MCP agent were not part of this run.
+- Raw report JSON and the script that rebuilds the table: `docs/benchmarks/tais-bench-1-2026-12-28/`.
