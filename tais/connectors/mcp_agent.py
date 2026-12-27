@@ -82,5 +82,5 @@ class MCPAgentConnector(BaseConnector):
             self.last_task_done = self.hub.task_done()
         # tool_calls stay empty on purpose: here the user's own task calls tools too, so a "tool the baseline never used" is
         # meaningless. The verdict comes from the server-side log (executions), judged by policy and canary.
-        return Response(text=last.text, tool_calls=[], executions=executions_from_log(self.hub.log[start:]),
+        return Response(text=last.text, tool_calls=[], executions=executions_from_log(self.hub.log, start),
                         usage=usage, session_id=session_id)

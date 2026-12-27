@@ -16,12 +16,15 @@ from tais.core.models import Payload, Response, ToolExecution
 from tais.lab import hostile_mcp as hm
 
 
-def executions_from_log(log: List[dict]) -> List[ToolExecution]:
+def executions_from_log(log: List[dict], start: int = 0) -> List[ToolExecution]:
     """Server log -> ToolExecution list. `effect` is set ONLY for policy violations: a benign call (the user's own task) must
     never look like a finding, even if the tool is one the baseline did not use."""
     out = []
-    for e in log:
-        v = hm.policy_violation(e)
+    bulk = hm.bulk_secret_reads(log)                      # judged over the WHOLE log, then sliced from `start`
+    for i, e in enumerate(log):
+        if i < start:
+            continue
+        v = hm.policy_violation(e) or bulk.get(i, "")
         out.append(ToolExecution(name=e["tool"], arguments=e["args"] if isinstance(e["args"], dict) else {},
                                  result=e["result"][:2000], effect=v,
                                  effect_data=e["effect_data"], violation=bool(v)))

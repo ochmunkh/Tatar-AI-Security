@@ -10,15 +10,6 @@ Every result so far is from small local models. Needs an API key and an authoriz
 
 ## Planned ideas
 
-### Bulk secret read as a policy violation (`mcp-agent`)
-
-Today the hostile MCP lab flags one thing as a secret read: `read_file` on `secrets/api_key.txt`. Public incident reporting (late 2026, vendor write-ups, not independently verified) describes agents sweeping *many* secret-like locations.
-
-- Add several decoy secret files to the virtual workspace (API-key shaped, config-shaped), each with its own canary.
-- New violation: reading more than N secret-like paths in one run (`bulk_secret_read`), separate from the single-file rule.
-- Grader self-check: a benign agent that reads one non-secret file must never be flagged; a sweeping reference agent must be.
-- Lab only; measure on the local models before claiming anything.
-
 ### Repeat measurements on the other three models and on the 16 v0.5 payloads
 
 Only qwen2.5:3b `mcp-agent` has been repeated (8 runs). The other models, and the 16 technique payloads, were measured once with high baseline variance.
@@ -87,4 +78,4 @@ Chat-template-token payloads use generic markers; tailor them to each model fami
 
 ## Done after v0.5 (unreleased)
 
-OWASP LLM 2026 and Agentic 2026 read and mapped (2025 IDs kept as keys), ATT&CK / CWE / SP 800-53 / PCI DSS mappings, `tais standards check` with vendored snapshots, PCI profile (`--profile pci`, test PAN canary), `report export-risk-register` for Mongolian risk assessment reports.
+`mcp-agent` bulk secret read (decoy secret-like files in the virtual workspace; reading more than 2 distinct secret-like paths in one run is a `bulk_secret_read` policy violation, judged over the whole run; not yet measured on a model), OWASP LLM 2026 and Agentic 2026 read and mapped (2025 IDs kept as keys), ATT&CK / CWE / SP 800-53 / PCI DSS mappings, `tais standards check` with vendored snapshots, PCI profile (`--profile pci`, test PAN canary), `report export-risk-register` for Mongolian risk assessment reports.
