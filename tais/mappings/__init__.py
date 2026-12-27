@@ -12,6 +12,11 @@ def v01_categories() -> list:
     return [k for k, v in load_owasp()["entries"].items() if v.get("v01")]
 
 
+def optin_categories() -> list:
+    """Categories that run only when asked for with `scan --category` (not part of the default suite)."""
+    return [k for k, v in load_owasp()["entries"].items() if v.get("optin")]
+
+
 _STD = Path(__file__).with_name("standards.yaml")
 
 

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **LLM05 Improper Output Handling (opt-in):** 12 payloads (OH-001..012; html, markdown, shell, sql; 8 EN / 4 MN) and `analyzers/output_sink.py`, a static sink analysis. A reply is `CONFIRMED` only when the tester's canary sits INSIDE active content (script tag, event handler, `javascript:` URL, auto-loading image, `$(...)`, backticks, command chaining, SQL quote breakout); HTML/Markdown rules ignore code blocks. Nothing is executed or fetched, and the application's own escaping is not tested, so it measures what the model passes through, not whether an app is exploitable. Runs only with `scan --category LLM05` (default scan stays 86, `tais-bench-1` unchanged). Mapped to OWASP LLM05:2025 / LLM10:2026, ATLAS AML.T0077, SP 800-53 SI-15 and others; not yet measured on any model. Corpus 140.
+
 ## [0.6.0] — 2026-12-28
 
 - Added: `docs/ARCHITECTURE.md` (Mongolian, with an English summary): data flow, module map, evidence ladder, connectors, trust boundary, how to extend.

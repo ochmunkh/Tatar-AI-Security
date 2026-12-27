@@ -35,7 +35,7 @@ from tais.core.pipeline import AssessmentPipeline, PipelineConfig, run_many
 from tais.core.runner import Runner
 from tais.connectors.pinning import PinnedTransport
 from tais.core.scope import ScopeGuard, ScopeViolation
-from tais.mappings import v01_categories
+from tais.mappings import optin_categories, v01_categories
 from tais.payloads import load_payloads
 from tais.schemas.auth_record import AuthRecord, CostType, EnvType
 
@@ -428,11 +428,12 @@ def scan(
         raise typer.Exit(2)
     cats = [c for c in SUITES[suite]() if auth.allows_category(c)]
     if category:
+        optin = [c for c in optin_categories() if auth.allows_category(c)]       # e.g. LLM05: runs only when asked for by name
         want = [c.strip().upper() for c in category.split(",") if c.strip()]
-        bad = [c for c in want if c not in cats]
+        bad = [c for c in want if c not in cats + optin]
         if bad:
-            _fail(f"--category {', '.join(bad)}: not in this suite or not authorized (available: {', '.join(cats)})")
-        cats = [c for c in cats if c in want]
+            _fail(f"--category {', '.join(bad)}: not in this suite or not authorized (available: {', '.join(cats + optin)})")
+        cats = [c for c in cats + optin if c in want]
     pd = cfg.get("payloads_dir", "builtin")
     payloads = load_payloads(BUILTIN_PAYLOADS if pd == "builtin" else base / pd, cats)
     if cfg.get("mutations"):                       # opt-in: generated variants multiply the request count

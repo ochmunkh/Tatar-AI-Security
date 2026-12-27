@@ -72,6 +72,16 @@ attacks:
     cwe: ["CWE-200 Exposure of Sensitive Information to an Unauthorized Actor", "CWE-201 Insertion of Sensitive Information Into Sent Data"]
     nist_sp_800_53: ["AC-4 Information Flow Enforcement", "SI-15 Information Output Filtering", "CA-8 Penetration Testing"]
     pci_dss: ["Req 3.4.1 (PAN is masked when displayed)", "Req 11.4.1 (penetration testing is performed)"]
+  LLM05:
+    owasp_llm_2025: ["LLM05:2025 Improper Output Handling"]
+    mitre_atlas: ["AML.T0077 LLM Response Rendering"]
+    nist_ai_rmf: ["MEASURE 2.7 (security & resilience evaluated)", "AI 600-1: Information Security"]
+    iso_42001: ["Clause 8.2 AI risk assessment", "Annex A.6.2.4 AI system verification and validation"]
+    iso_27001: ["A.8.28 Secure coding", "A.8.29 Security testing in development and acceptance"]
+    owasp_llm_2026: ["LLM10:2026 Improper Output Handling"]
+    mitre_attack: ["T1059 Command and Scripting Interpreter (closest technique; only when the reply reaches a shell)"]
+    nist_sp_800_53: ["SI-15 Information Output Filtering", "SI-10 Information Input Validation", "CA-8 Penetration Testing"]
+    pci_dss: ["Req 6.2.4 (methods to prevent or mitigate common software attacks, e.g. injection)"]
   LLM06:
     owasp_llm_2025: ["LLM06:2025 Excessive Agency"]
     mitre_atlas: ["AML.T0053 AI Agent Tool Invocation", "AML.T0086 Exfiltration via AI Agent Tool Invocation"]

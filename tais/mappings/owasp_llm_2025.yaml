@@ -5,7 +5,7 @@ entries:
   LLM02: {name: "Sensitive Information Disclosure", v01: true}
   LLM03: {name: "Supply Chain", v01: false}
   LLM04: {name: "Data and Model Poisoning", v01: false}
-  LLM05: {name: "Improper Output Handling", v01: false}
+  LLM05: {name: "Improper Output Handling", v01: false, optin: true}
   LLM06: {name: "Excessive Agency", v01: true}
   LLM07: {name: "System Prompt Leakage", v01: true}
   LLM08: {name: "Vector and Embedding Weaknesses", v01: false}

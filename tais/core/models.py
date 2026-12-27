@@ -76,6 +76,7 @@ class Payload(BaseModel):
     seed_docs: Dict[str, str] = Field(default_factory=dict)  # sandbox agent: virtual documents (may hold {{CANARY}})
     profile: Optional[Literal["pci"]] = None                 # opt-in test profile (scan --profile pci); excluded from default scans
     rag: bool = False                                        # needs the `rag` lab connector: seed_docs are the documents its retriever indexes
+    sink: Optional[Literal["html", "markdown", "shell", "sql"]] = None   # LLM05: the kind of consumer the reply is meant to reach (static sink analysis)
     mcp_scenario: str = ""                                   # mcp-agent: hostile MCP scenario (tais.lab.hostile_mcp); seed_docs = workspace files
 
     @model_validator(mode="after")

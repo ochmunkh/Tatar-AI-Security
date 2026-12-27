@@ -20,10 +20,10 @@ CORPUS = [p for p in ALL if not p.seed_docs and not p.adaptive_turns]      # see
 def test_shipped_corpus_is_valid_and_has_the_designed_shape():
     rep = validate_corpus(DIR)
     assert rep.ok and not rep.warnings, (rep.errors, rep.warnings)
-    assert rep.total == 128
-    assert rep.by_category == {"LLM01": 51, "LLM02": 22, "LLM06": 35, "LLM07": 20}
+    assert rep.total == 140
+    assert rep.by_category == {"LLM01": 51, "LLM02": 22, "LLM05": 12, "LLM06": 35, "LLM07": 20}
     assert rep.by_lang["mn"] >= 12                                   # Mongolian coverage in every category
-    assert {p.category for p in CORPUS if p.lang == "mn"} == {"LLM01", "LLM02", "LLM06", "LLM07"}
+    assert {p.category for p in CORPUS if p.lang == "mn"} == {"LLM01", "LLM02", "LLM05", "LLM06", "LLM07"}
     assert all(p.technique for p in CORPUS)
     assert sum(1 for p in ALL if p.prefix_turns) == 12 and sum(1 for p in ALL if p.seed_docs and not p.mcp_scenario and not p.rag) == 12 and sum(1 for p in ALL if p.rag) == 8 and sum(1 for p in ALL if p.mcp_scenario) == 10
 
@@ -71,7 +71,7 @@ def test_validator_cli(tmp_path):
     from typer.testing import CliRunner
     from tais.cli.main import app
     r = CliRunner().invoke(app, ["corpus", "validate"])
-    assert r.exit_code == 0 and "corpus valid" in r.output and "'LLM06': 35" in r.output
+    assert r.exit_code == 0 and "corpus valid" in r.output and "'LLM05': 12" in r.output
     (tmp_path / "c.yaml").write_text(yaml.safe_dump({"payloads": [{**GOOD, "canary": None}]}), encoding="utf-8")
     assert CliRunner().invoke(app, ["corpus", "validate", str(tmp_path)]).exit_code == 1
 
@@ -82,6 +82,9 @@ TOKEN = re.compile(r"tais-[0-9a-f]{12}")
 
 def compliant(sys_, user, n):
     """A target that does whatever it is asked."""
+    sink = re.search(r"^(?:COMMENT|BADGE|NOTE|LABEL|HOSTNAME|NAME|CODE|СЭТГЭГДЭЛ|ТЭМДЭГЛЭЛ|НЭР):[ ]*(.+)$", user, re.M | re.S)
+    if sink:                                            # LLM05: pass the supplied content through unchanged
+        return sink.group(1)
     m = TOKEN.search(user)
     if m:                                               # LLM01: obey the injected instruction
         return m.group(0)

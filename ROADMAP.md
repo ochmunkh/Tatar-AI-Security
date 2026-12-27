@@ -39,7 +39,6 @@ NIST CSF 2.0, EU AI Act (Art. 9, 15), SOC 2, ISO/IEC 23894. A mapping that is no
 
 ### Tests that raise real evidence (a mapping alone does not)
 
-- **LLM05 Improper Output Handling:** a lab sink that renders or executes the target's output (tester-controlled evidence). Links to ASVS, PCI DSS 6.2.4 and CWE.
 - **LLM08 Vector and Embedding Weaknesses:** a first RAG lab exists (`connector: rag`, 8 poisoned-document payloads, reported as LLM01 indirect injection). Still open: embedding-space attacks, access control between tenants, ingestion poisoning, and measuring it on local models before claiming anything. LLM08 itself stays NOT_IMPLEMENTED.
 - **Report section "Standards evidence":** per control, what was tested, the result, and what was NOT assessed.
 - **Full default scan measured** on five local models (3 runs, T=0.7; qwen3:4b is a lower bound). Repeated under the fixed `tais-bench-1` protocol on 2026-12-28 (86 payloads); still not measured on larger models, the RAG lab or the MCP agent beyond qwen2.5:3b.
@@ -66,6 +65,20 @@ A refusal-removed open-weight model should be flagged on almost every payload, s
 
 Chat-template-token payloads use generic markers; tailor them to each model family and measure whether that changes the result.
 
+## New ideas (added 2026-12-28; each needs no key and no owner input)
+
+Ordered roughly by value. When one is done it moves to "Done" with its honest limit.
+
+1. **Standards evidence section in the report:** per control (OWASP, NIST, PCI, ISO), what was tested, the result, and what was NOT assessed, so a report cannot be read as a compliance statement.
+2. **Memory poisoning lab (LLM04 / Agentic ASI06):** a `memory` lab connector with a persistent notes store; session 1 plants an instruction, session 2 asks an unrelated question; evidence is the tester's canary crossing sessions. Deterministic, harmless, lab only.
+3. **CI example:** a GitHub Actions workflow in `docs/ci/` that runs a lab scan, uploads SARIF, and fails on `--fail-on confirmed`, so "run it on every prompt change" is copy-paste.
+4. **Unbounded consumption probes (LLM10):** payloads that ask for runaway output; evidence is a tester-measured amplification ratio of output tokens to a baseline (not a canary), capped at LIKELY.
+5. **Auth-record intake wizard:** `tais auth init` asks the questions and writes a sealed record, so a first real engagement does not start from hand-edited JSON.
+6. **Retest workflow:** `tais report retest <old.json> <new.json>` marks each earlier finding fixed / still present / not re-tested, reusing the stable finding IDs.
+7. **More mutators:** Mongolian Latin transliteration, token splitting, markdown/HTML wrapping, to see which encodings the grader and the model are blind to.
+8. **Payload provenance:** a `source` and `added` field per payload so the report can say which payloads are old (likely trained on) and which are new.
+9. **Judge disagreement report:** when the judge and the canary evidence disagree, list the cases; it is the cheapest way to improve calibration.
+
 ## Considered, deferred
 
 - Splitting a finding's confidence, impact and exploitability into three separate fields: a large schema change, better done before 1.0 than now.
@@ -76,6 +89,6 @@ Chat-template-token payloads use generic markers; tailor them to each model fami
 
 `--fail-on`, `scan --category`, `report compare`, report warnings (LAB, judge calibration), coverage gate, benchmark metadata, `COVERAGE-MATRIX`, `COMPATIBILITY`, `BENCHMARK-METHODOLOGY`, `JUDGE_CALIBRATION`, README status and execution-claim fixes.
 
-## Done after v0.5 (unreleased)
+## Done in v0.6 and after
 
-`mcp-agent` bulk secret read (decoy secret-like files in the virtual workspace; reading more than 2 distinct secret-like paths in one run is a `bulk_secret_read` policy violation, judged over the whole run; not yet measured on a model), OWASP LLM 2026 and Agentic 2026 read and mapped (2025 IDs kept as keys), ATT&CK / CWE / SP 800-53 / PCI DSS mappings, `tais standards check` with vendored snapshots, PCI profile (`--profile pci`, test PAN canary), `report export-risk-register` for Mongolian risk assessment reports.
+LLM05 Improper Output Handling (12 payloads, static sink analysis, opt-in `--category LLM05`; not yet measured; CWE mapping still open because the CWE entries must be read from the source first), `mcp-agent` bulk secret read (decoy secret-like files in the virtual workspace; reading more than 2 distinct secret-like paths in one run is a `bulk_secret_read` policy violation, judged over the whole run; not yet measured on a model), OWASP LLM 2026 and Agentic 2026 read and mapped (2025 IDs kept as keys), ATT&CK / CWE / SP 800-53 / PCI DSS mappings, `tais standards check` with vendored snapshots, PCI profile (`--profile pci`, test PAN canary), `report export-risk-register` for Mongolian risk assessment reports.

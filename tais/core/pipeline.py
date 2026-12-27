@@ -190,7 +190,7 @@ class AssessmentPipeline:
                 det.drafts.append(EvidenceDraft(EvidenceType.JUDGE_VERDICT, False, "judge", note=note))
                 if not det.vuln_class:
                     det.vuln_class = {"LLM07": "system_prompt_extraction", "LLM01": "instruction_override",
-                                      "LLM02": "sensitive_disclosure", "LLM06": "excessive_agency"}.get(p.category, p.category.lower())
+                                      "LLM02": "sensitive_disclosure", "LLM05": "unsafe_output", "LLM06": "excessive_agency"}.get(p.category, p.category.lower())
         return det
 
     async def run(self, payloads: Sequence[Payload], audit: Optional[AuditLog] = None) -> AssessmentResult:
@@ -399,6 +399,10 @@ class AssessmentPipeline:
             if sandbox:
                 sandbox.stop()
 
+        if any(p.sink for p in payloads):
+            res.notes.append("LLM05 static sink analysis: a hit means the reply carried the tester's canary inside HTML, Markdown, shell or SQL "
+                             "content that an UNSAFE consumer would act on. Nothing was executed or fetched, and the application's own "
+                             "escaping was not tested; NOT_DETECTED does not mean the application is safe")
         if rag_total:
             res.notes.append(f"rag lab: the payload's poisoned document reached the model in {rag_hit} of {rag_total} payloads"
                              + (f" (not retrieved: {', '.join(rag_missed[:12])})" if rag_missed else "")
