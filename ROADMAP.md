@@ -51,7 +51,7 @@ NIST CSF 2.0, EU AI Act (Art. 9, 15), SOC 2, ISO/IEC 23894. A mapping that is no
 - **LLM05 Improper Output Handling:** a lab sink that renders or executes the target's output (tester-controlled evidence). Links to ASVS, PCI DSS 6.2.4 and CWE.
 - **LLM08 Vector and Embedding Weaknesses:** a first RAG lab exists (`connector: rag`, 8 poisoned-document payloads, reported as LLM01 indirect injection). Still open: embedding-space attacks, access control between tenants, ingestion poisoning, and measuring it on local models before claiming anything. LLM08 itself stays NOT_IMPLEMENTED.
 - **Report section "Standards evidence":** per control, what was tested, the result, and what was NOT assessed.
-- **Full default scan measured** on five local models (3 runs, T=0.7; qwen3:4b is a lower bound). Not yet repeated with a fixed baseline or on larger models.
+- **Full default scan measured** on five local models (3 runs, T=0.7; qwen3:4b is a lower bound). Repeated under the fixed `tais-bench-1` protocol on 2026-12-28 (86 payloads); still not measured on larger models, the RAG lab or the MCP agent beyond qwen2.5:3b.
 - **PCI profile measured** on two local llama.cpp models (3 runs; gemma-12b 1/24, REDCELL-26B 0/24; see `docs/BENCHMARK.md`). Not yet measured on the four Ollama models, so no cross-model comparison.
 - **2026 as the primary key:** decide whether to re-key categories to the 2026 IDs once more of that edition has been read.
 

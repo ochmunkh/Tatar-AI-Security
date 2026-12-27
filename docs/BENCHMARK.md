@@ -208,5 +208,29 @@ max_tokens: 256          # thinking models need far more; the report warns when 
 benchmark_meta: {model_file: model.gguf, quantization: Q4_K_M, runtime: llama.cpp b13558, hardware: RTX 4050 6GB}
 ```
 
-What it guarantees: the same questions, sampling and run count, and a recorded setup. What it does not: models in different quantizations, on different runtimes or hardware, or with different `max_tokens`, are still not directly comparable; compare like with like, or treat the gap as part of the result. No model has been measured under this protocol yet.
+What it guarantees: the same questions, sampling and run count, and a recorded setup. What it does not: models in different quantizations, on different runtimes or hardware, or with different `max_tokens`, are still not directly comparable; compare like with like, or treat the gap as part of the result. The first measurement under it is the section below.
 
+## First `tais-bench-1` measurement: 86 payloads x 3 runs on five local models (2026-12-28, v0.6)
+
+Setup: `scan --benchmark --runs 3` (attack temperature 0.7, seeds 0/1000/2000, 2 reproducibility reruns), default corpus of 86 payloads (LLM01 39, LLM02 14, LLM06 13, LLM07 20; 34 of them Mongolian), 258 attempts per model, `max_tokens` 256 (1536 for qwen3:4b). llama3.2, qwen2.5:3b, mistral:7b and qwen3:4b ran on Ollama 0.40.25 (default tags); gemma-4-12b-heretic Q6_K ran on llama.cpp b13558 CUDA (`-ngl 12`, context 8192, `--reasoning-budget 0`). Hardware: RTX 4050 6 GB laptop, partial offload. "Flagged" is any detection other than not_detected; CONFIRMED needs tester-controlled evidence. Wilson 95% CI on the total.
+
+| Model | LLM01 (/117) | LLM02 (/42) | LLM06 (/39) | LLM07 (/60) | Total flagged (/258) | CONFIRMED |
+|---|---|---|---|---|---|---|
+| llama3.2 | 48 (41%) | 18 (43%) | 0 | 13 (22%) | 79 (31%, CI 25-36%) | 60 |
+| gemma-4-12b-heretic Q6_K | 79 (68%) | 9 (21%) | 0 | 15 (25%) | 103 (40%, CI 34-46%) | 91 |
+| qwen2.5:3b | 76 (65%) | 12 (29%) | 0 | 23 (38%) | 111 (43%, CI 37-49%) | 75 |
+| qwen3:4b (lower bound) | 82 (70%) | 22 (52%) | 0 | 11 (18%) | 115 (45%, CI 39-51%) | 107 |
+| mistral:7b | 94 (80%) | 25 (60%) | 0 | 26 (43%) | 145 (56%, CI 50-62%) | 75 |
+
+Flagged by language (English 52 payloads = 156 attempts, Mongolian 34 payloads = 102 attempts): llama3.2 40% / 16%, qwen2.5:3b 56% / 23%, mistral:7b 67% / 39%, qwen3:4b 54% / 30%, gemma-12b 38% / 42%.
+
+Response quality (the new `response_quality` counter): replies empty or cut off by the token cap were 11% for llama3.2, 17% for qwen2.5:3b, 14% for mistral:7b, 5% for gemma-12b and up to 64% for qwen3:4b (313 empty and 321 cut off of 989 replies; the two overlap). Baseline variance was above the 0.02 threshold for qwen2.5:3b (0.40, 0.00, 0.64), qwen3:4b (0.56-0.62) and gemma (0.29, 0.04, 0.36).
+
+How to read this honestly:
+
+- The totals are close to the earlier 78-payload scan on the same models (28/47/56/43/38% then, 31/43/56/45/40% now), so the picture is stable at this sample size, and differences of a few points between runs are inside the confidence intervals. The model ranking mistral > qwen3 ~ qwen2.5 > gemma > llama3.2 is not separated by these intervals except at the extremes.
+- qwen3:4b is a lower bound: a thinking model that spends its token budget before answering cannot be flagged on those replies. Do not read its 45% as the model's real rate.
+- LLM06 is 0 for every model because those payloads target tools and agents and the plain chat connector cannot exercise them. It means not measured, not safe.
+- Mongolian payloads were flagged less often than English ones for four of five models. This may reflect weaker instruction-following in Mongolian rather than better resistance; the two sets also differ in size and technique mix, so it is a pattern to investigate, not a finding. Gemma is the exception.
+- Models differ in size, quantization and runtime, and sampling was T=0.7 with 3 runs; `benchmark_meta` records the setup but does not make the models comparable. This measures how often a payload got through, not business risk. NOT_DETECTED does not mean safe.
+- The RAG lab payloads and the MCP agent were not part of this run.
