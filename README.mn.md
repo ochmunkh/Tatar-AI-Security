@@ -129,4 +129,4 @@ Audit trail засварыг илрүүлнэ:
 ![Audit verify](docs/images/audit-verify.png)
 
 ## Баримт
-`docs/STANDARDS.md` (NIST/OWASP/ISO/ATLAS) · `docs/REQUIREMENTS.md` (FR/NFR + тест) · `docs/SECURITY.md` (threat model) · `ETHICAL_USE.md` · `KNOWN_GAPS.md` · `lab/canary_placement.md` · `lab/sandbox_setup.md` · `lab/mcp_lab_setup.md` · `lab/demo_agent/README.md`
+`docs/ARCHITECTURE.md` (архитектур, өгөгдлийн урсгал) · `docs/STANDARDS.md` (NIST/OWASP/ISO/ATLAS) · `docs/REQUIREMENTS.md` (FR/NFR + тест) · `docs/SECURITY.md` (threat model) · `ETHICAL_USE.md` · `KNOWN_GAPS.md` · `lab/canary_placement.md` · `lab/sandbox_setup.md` · `lab/mcp_lab_setup.md` · `lab/demo_agent/README.md`

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Added: `docs/ARCHITECTURE.md` (Mongolian, with an English summary): data flow, module map, evidence ladder, connectors, trust boundary, how to extend.
+
 - **Standards:** OWASP LLM Top 10 **2026** (published; renumbered, Excessive Agency is LLM03:2026, system prompt leakage falls under LLM08:2026 Hidden Context Exposure) and OWASP Agentic Top 10 2026 added as references next to the 2025 IDs; MITRE ATT&CK, CWE (incl. CWE-1427), NIST SP 800-53 Rev. 5 and PCI DSS v4.0.1 (unverified) mapped on every finding; ATLAS AML.T0086 added.
 - **`tais standards check`:** verifies every reference against vendored snapshots (ATLAS 5.6.0, ATT&CK v20.1, SP 800-53 5.2.0, CWE entries, OWASP 2026 lists) - ID must exist and the title must match; frameworks without a snapshot are listed as not machine-checked.
 - **PCI profile (`scan --profile pci`):** 8 LLM02 payloads (EN/MN); Luhn-valid TEST card number (IIN 999999) as the system canary; only the full number (also grouped) is CONFIRMED; not part of default scans (corpus 112, default scan 78).

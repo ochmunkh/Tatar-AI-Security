@@ -189,6 +189,7 @@ is traced to a test; CI also runs `bandit`, `pip-audit`, hash-locked installs an
 
 | | |
 |---|---|
+| `docs/ARCHITECTURE.md` | How the pipeline, connectors, evidence ladder and audit trail fit together (Mongolian, with an English summary) |
 | `docs/STANDARDS.md` | Which standards apply to AI security testing and to this tool (Mongolian) |
 | `docs/REQUIREMENTS.md` | Functional / non-functional requirements, each linked to the tests that prove it (Mongolian) |
 | `docs/SECURITY.md` | Threat model of the tool itself (Mongolian) |
