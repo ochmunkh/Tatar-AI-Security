@@ -13,7 +13,7 @@ from tais import __version__
 from tais.core.fsutil import private_dir, write_private
 from tais.core.models import Payload
 from tais.core.pii_masker import mask_obj
-from tais.mappings import framework_verification, unverified_frameworks, load_standards, standards_for
+from tais.mappings import framework_verification, load_owasp, load_standards, standards_for, unverified_frameworks
 from tais.schemas.run_summary import DISCLAIMER_MN
 
 SCHEMA = "tais-report/1"
@@ -54,6 +54,31 @@ def _standards_block(categories) -> dict:
             "verification": {fw: {k: v for k, v in framework_verification().get(fw, {"status": "unverified"}).items()
                                  if k in ("status", "checked")} for fw in meta["meta"]["sources"]},
             "sources": meta["meta"]["sources"], "coverage": cov}
+
+
+NOT_ASSESSED = (
+    "The system's own code, configuration, data stores and infrastructure: TAIS sends prompts and reads replies; it does not inspect them.",
+    "Process and governance controls (policies, training, supplier management, incident response).",
+    "Everything a category outside this run covers (see categories_not_run), and every control of a framework that is not mapped here.",
+    "A mapping is a reference, not a compliance finding: no control is shown as met, and NOT_DETECTED is not a pass.",
+)
+
+
+def _standards_evidence(outcomes) -> dict:
+    names = {k: v["name"] for k, v in load_owasp()["entries"].items()}
+    per: Dict[str, Counter] = {}
+    for o in outcomes:
+        per.setdefault(o["category"], Counter())[o["result"]] += 1
+    tested = []
+    for cat in sorted(per):
+        c = per[cat]
+        tested.append({"category": cat, "name": names.get(cat, cat), "payloads_run": sum(c.values()),
+                       "results": dict(sorted(c.items())),
+                       "findings": sum(n for r, n in c.items() if r != "not_detected"),
+                       "references": {fw: list(v) for fw, v in standards_for(cat).items()}})
+    return {"controls_tested": tested,
+            "categories_not_run": [{"category": k, "name": v} for k, v in names.items() if k not in per],
+            "not_assessed": list(NOT_ASSESSED)}
 
 
 LAB_CONNECTORS = ("sandbox-agent", "mcp-agent")
@@ -126,6 +151,7 @@ def build_report(res, cfg, payloads: Sequence[Payload], audit_dir: Optional[Path
         "benchmark_meta": dict(getattr(cfg, "benchmark_meta", {}) or {}),
         "notes": list(res.notes), "audit": _audit_ref(audit_dir),
         "standards": _standards_block({o.category for o in res.outcomes}),
+        "standards_evidence": _standards_evidence(outcomes),
     }
     return mask_obj(doc)
 

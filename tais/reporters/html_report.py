@@ -158,6 +158,18 @@ def _render_run(doc: dict) -> str:
             [esc(st["sources"].get(fw, fw)), esc("; ".join(refs))] for fw, refs in st["coverage"].items()])
             + "<p class='mut'>Хэрэгсэл нь стандартад <i>нийцсэн</i> гэсэн гэрчилгээ биш: шалгалтын үр дүнг эдгээр заалттай "
               "холбож өгч байна.</p>")
+    se = doc.get("standards_evidence")
+    if se and se.get("controls_tested"):
+        parts.append("<h2>Стандартын нотолгоо: юу шалгагдсан, юу шалгагдаагүй</h2>" + _table(
+            ["Ангилал", "Ажилласан payload", "Үр дүн", "Холбосон заалтын тоо"], [
+                [esc(r["category"] + " " + r["name"]), esc(r["payloads_run"]),
+                 esc(", ".join(k + " " + str(v) for k, v in r["results"].items())),
+                 esc(sum(len(v) for v in r["references"].values()))] for r in se["controls_tested"]]))
+        if se.get("categories_not_run"):
+            parts.append("<p><b>Энэ run-д шалгаагүй ангилал:</b> " + esc("; ".join(
+                r["category"] + " " + r["name"] for r in se["categories_not_run"])) + "</p>")
+        parts.append("<p><b>Шалгагдаагүй зүйл:</b></p><ul>" + "".join("<li>" + esc(n) + "</li>" for n in se["not_assessed"]) + "</ul>"
+                     "<p class='mut'>Энэ хэсэг нь стандартын заалт хангагдсан гэсэн дүгнэлт биш. NOT_DETECTED нь тухайн payload-уудаар илрээгүй гэсэн үг.</p>")
     a = doc.get("audit")
     if a and a.get("head_hash"):
         parts.append(f"<h2>Аудитын бүртгэл</h2><p class='mono'>run: {esc(a['run_dir'])} · {esc(a['entries'])} бичлэг · "

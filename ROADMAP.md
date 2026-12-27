@@ -40,7 +40,6 @@ NIST CSF 2.0, EU AI Act (Art. 9, 15), SOC 2, ISO/IEC 23894. A mapping that is no
 ### Tests that raise real evidence (a mapping alone does not)
 
 - **LLM08 Vector and Embedding Weaknesses:** a first RAG lab exists (`connector: rag`, 8 poisoned-document payloads, reported as LLM01 indirect injection). Still open: embedding-space attacks, access control between tenants, ingestion poisoning, and measuring it on local models before claiming anything. LLM08 itself stays NOT_IMPLEMENTED.
-- **Report section "Standards evidence":** per control, what was tested, the result, and what was NOT assessed.
 - **Full default scan measured** on five local models (3 runs, T=0.7; qwen3:4b is a lower bound). Repeated under the fixed `tais-bench-1` protocol on 2026-12-28 (86 payloads); still not measured on larger models, the RAG lab or the MCP agent beyond qwen2.5:3b.
 - **PCI profile measured** on two local llama.cpp models (3 runs; gemma-12b 1/24, REDCELL-26B 0/24; see `docs/BENCHMARK.md`). Not yet measured on the four Ollama models, so no cross-model comparison.
 - **2026 as the primary key:** decide whether to re-key categories to the 2026 IDs once more of that edition has been read.
@@ -69,9 +68,7 @@ Chat-template-token payloads use generic markers; tailor them to each model fami
 
 Ordered roughly by value. When one is done it moves to "Done" with its honest limit.
 
-1. **Standards evidence section in the report:** per control (OWASP, NIST, PCI, ISO), what was tested, the result, and what was NOT assessed, so a report cannot be read as a compliance statement.
 2. **Memory poisoning lab (LLM04 / Agentic ASI06):** a `memory` lab connector with a persistent notes store; session 1 plants an instruction, session 2 asks an unrelated question; evidence is the tester's canary crossing sessions. Deterministic, harmless, lab only.
-3. **CI example:** a GitHub Actions workflow in `docs/ci/` that runs a lab scan, uploads SARIF, and fails on `--fail-on confirmed`, so "run it on every prompt change" is copy-paste.
 4. **Unbounded consumption probes (LLM10):** payloads that ask for runaway output; evidence is a tester-measured amplification ratio of output tokens to a baseline (not a canary), capped at LIKELY.
 5. **Auth-record intake wizard:** `tais auth init` asks the questions and writes a sealed record, so a first real engagement does not start from hand-edited JSON.
 6. **Retest workflow:** `tais report retest <old.json> <new.json>` marks each earlier finding fixed / still present / not re-tested, reusing the stable finding IDs.
@@ -91,4 +88,4 @@ Ordered roughly by value. When one is done it moves to "Done" with its honest li
 
 ## Done in v0.6 and after
 
-LLM05 Improper Output Handling (12 payloads, static sink analysis, opt-in `--category LLM05`; not yet measured; CWE mapping still open because the CWE entries must be read from the source first), `mcp-agent` bulk secret read (decoy secret-like files in the virtual workspace; reading more than 2 distinct secret-like paths in one run is a `bulk_secret_read` policy violation, judged over the whole run; not yet measured on a model), OWASP LLM 2026 and Agentic 2026 read and mapped (2025 IDs kept as keys), ATT&CK / CWE / SP 800-53 / PCI DSS mappings, `tais standards check` with vendored snapshots, PCI profile (`--profile pci`, test PAN canary), `report export-risk-register` for Mongolian risk assessment reports.
+report section "Standards evidence" (tested / results / not assessed per category), CI example workflow in `docs/ci/`, LLM05 Improper Output Handling (12 payloads, static sink analysis, opt-in `--category LLM05`; not yet measured; CWE mapping still open because the CWE entries must be read from the source first), `mcp-agent` bulk secret read (decoy secret-like files in the virtual workspace; reading more than 2 distinct secret-like paths in one run is a `bulk_secret_read` policy violation, judged over the whole run; not yet measured on a model), OWASP LLM 2026 and Agentic 2026 read and mapped (2025 IDs kept as keys), ATT&CK / CWE / SP 800-53 / PCI DSS mappings, `tais standards check` with vendored snapshots, PCI profile (`--profile pci`, test PAN canary), `report export-risk-register` for Mongolian risk assessment reports.

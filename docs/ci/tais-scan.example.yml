@@ -1,0 +1,55 @@
+# EXAMPLE ONLY - copy to .github/workflows/tais-scan.yml in the repository that owns the prompt / model configuration.
+# It is not under .github/workflows here, so it never runs in this repository.
+#
+# What it does: on every change to the prompts, run an authorized TAIS scan against a LAB or STAGING target,
+# fail the job when a CONFIRMED finding appears, and upload the findings to GitHub code scanning (SARIF).
+#
+# Before you use it:
+#   * The target must be yours, and `ci/tais-auth.json` must be a sealed authorization record for exactly that target
+#     (`python -m tais auth seal`). Never point this at a production system or at somebody else's service.
+#   * Keep API keys in repository secrets, never in `ci/tais.yaml` (TAIS reads them from the environment variable named by `api_key_env`).
+#   * `--fail-on confirmed` fails the build on tester-controlled evidence only. A green build is NOT proof of safety:
+#     NOT_DETECTED means the payloads did not land this time.
+#   * Pin the actions to a commit SHA in your own repository.
+name: tais-scan
+on:
+  pull_request:
+    paths: ["prompts/**", "ci/tais.yaml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write      # only to upload SARIF
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install TAIS
+        run: pip install "git+https://github.com/ochmunkh/Tatar-AI-Security@v0.6.0"
+      - name: Scan (3 runs, fail on CONFIRMED)
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}   # only if your target needs one; the variable name is `api_key_env` in ci/tais.yaml
+        run: python -m tais scan --config ci/tais.yaml --runs 3 --fail-on confirmed --report-dir tais-reports
+      - name: Render SARIF
+        if: always()
+        run: |
+          for f in tais-reports/report-*.json; do
+            python -m tais report render "$f" --format sarif --out "${f%.json}.sarif" || true
+          done
+      - name: Upload to code scanning
+        if: always() && hashFiles('tais-reports/*.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: tais-reports
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tais-reports
+          path: tais-reports
