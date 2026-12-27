@@ -131,7 +131,7 @@ def test_audit_verify_and_show_and_tamper(tmp_path, make_auth):
 
 def test_version_flag():
     r = cli.invoke(app, ["--version"])
-    assert r.exit_code == 0 and "Tatar AI Security 0.5" in r.output
+    assert r.exit_code == 0 and "Tatar AI Security 0.6" in r.output
 
 
 def test_builtin_corpus_is_the_default(tmp_path, make_auth):

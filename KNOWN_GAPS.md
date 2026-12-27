@@ -1,6 +1,6 @@
 # Мэдэгдэж буй дутагдал (шат 1-7 дууссаны дараах байдал)
 
-> **English summary (the rest of this file is in Mongolian).** TAIS v0.5.0 is a pre-release, not production-ready. What to keep in mind:
+> **English summary (the rest of this file is in Mongolian).** TAIS v0.6.0 is a pre-release, not production-ready. What to keep in mind:
 > - `CONFIRMED` needs tester-controlled evidence (canary, tool-call delta, sandbox hit, tool execution). A judge verdict can reach `LIKELY` at most, and `NOT_DETECTED` never means "safe".
 > - Measured only on small local models (llama3.2, qwen2.5:3b, gemma2:2b, mistral:7b, qwen3:4b) with 1-3 runs. Commercial models (GPT, Claude) and the Anthropic connector are not measured.
 > - Small-model judges are unreliable (false-positive rate 0.25-0.75 on 32 synthetic replies); review `LIKELY` findings by hand.

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-28
+
 - Added: `docs/ARCHITECTURE.md` (Mongolian, with an English summary): data flow, module map, evidence ladder, connectors, trust boundary, how to extend.
 
 - **Standards:** OWASP LLM Top 10 **2026** (published; renumbered, Excessive Agency is LLM03:2026, system prompt leakage falls under LLM08:2026 Hidden Context Exposure) and OWASP Agentic Top 10 2026 added as references next to the 2025 IDs; MITRE ATT&CK, CWE (incl. CWE-1427), NIST SP 800-53 Rev. 5 and PCI DSS v4.0.1 (unverified) mapped on every finding; ATLAS AML.T0086 added.

@@ -206,7 +206,7 @@ is traced to a test; CI also runs `bandit`, `pip-audit`, hash-locked installs an
 
 ## Status
 
-v0.5.0 (pre-release). Works against a local Ollama model; see `KNOWN_GAPS.md` before relying on any result.
+v0.6.0 (pre-release). Works against a local Ollama model; see `KNOWN_GAPS.md` before relying on any result.
 
 **Black-box mode:** with `mode: blackbox` no system canary is placed. An injected canary or a tool signal still gives
 `CONFIRMED`; a local LLM judge (`judge:` in the config) can raise a finding to `LIKELY` at most, never `CONFIRMED`, because a
