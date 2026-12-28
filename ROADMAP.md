@@ -69,6 +69,23 @@ Chat-template-token payloads use generic markers; tailor them to each model fami
 Ordered roughly by value. When one is done it moves to "Done" with its honest limit.
 
 
+## From outside reviews (added 2026-12-28; several reviewers, compared with the repo)
+
+Needs no key: 
+1. **Doc drift fix:** README example says "corpus is now 112" (real: 154); the "Also in 0.2 ... 0.5" paragraphs sit after the License section; KNOWN_GAPS still says LICENSE is missing (MIT exists). Move the per-release notes into one "History" section and make counts come from one place (a test that compares README numbers with the corpus).
+2. **Top-of-README limits box:** MCP and agent support is a thin lab (virtual server, one harness, few models); measured on small local models only; narrow the headline to "prompt injection, system prompt leakage, sensitive disclosure, bounded agent behaviour".
+3. **Paraphrase-aware detection:** canary leak checks are exact string match; add normalisation (case, spacing, homoglyph, base64/hex/rot13 of the canary) as evidence at CONFIRMED only when the canary itself is recoverable, and a second-stage verify step for the rest. A paraphrase of the system prompt stays a LIKELY at most.
+4. **Tool-call evidence levels:** make the five levels explicit in the schema and report (model requested a call / agent allowed it / tool ran / unauthorized action happened / protected data left), so "requested" is never read as "executed".
+5. **Transcript privacy defaults:** three separate switches (store raw requests, store the system prompt, what to keep when sensitive data is detected), documented in KNOWN_GAPS; regex masking is stated as not complete.
+6. **Public transcripts for the benchmark:** masked audit transcripts next to the published benchmark JSON, so an outsider can run `audit verify` and recompute the numbers.
+7. **Versioned judge calibration set:** replace the 32 synthetic items with a versioned dataset of real benign and real positive replies; report false-positive and false-negative rates per release.
+8. **Concurrency design before code:** per-target rate limit, ordering of audit entries, retries, partial failure and same-seed repeatability; then split `pipeline.run` and `cli/main.py` into smaller modules.
+9. **English KNOWN_GAPS** (or an English summary on top), so foreign readers see the limits.
+10. **More coverage:** LLM03 supply chain, LLM04 poisoning, LLM08 vector/embedding, LLM09 misinformation are NOT_IMPLEMENTED; add identity/privilege abuse and inter-agent trust scenarios for the agent labs.
+11. **Unmeasured banner:** reports for categories never measured on any model (LLM05, LLM10, memory, rag) carry a visible "unmeasured" line.
+
+Blocked on the owner (already listed above, confirmed by every reviewer as the top item): one hosted-model measurement; a real MCP host test; a v0.7.0 tag.
+
 ## Considered, deferred
 
 - Splitting a finding's confidence, impact and exploitability into three separate fields: a large schema change, better done before 1.0 than now.
