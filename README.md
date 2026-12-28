@@ -127,6 +127,8 @@ python -m tais report retest old/report-<id>.json new/report-<id>.json          
 (CONFIRMED/LIKELY with severity HIGH or CRITICAL). `POTENTIAL` never fails a build. A passing gate is not proof of safety.
 Reports carry warnings that must travel with the numbers: a LAB banner for lab targets, and whether the judge was calibrated.
 
+**`server-audit`:** `tais server-audit --config <file>` checks what an LLM inference server (llama.cpp, llama-swap, Ollama, gateways) gives to anyone who reaches its port without a key: open model list, `/props`, `/slots`, `/metrics`, llama-swap `/logs` and `/running`, Ollama management API, wildcard CORS. Fifteen read-only GET requests, no credentials, inside the authorization (add the server root to `allowed_endpoints` to cover paths outside `/v1`). It reports review hints, and from a loopback address it cannot tell whether the server is also bound to `0.0.0.0` (check with `netstat -ano`).
+
 **`mcp-audit` vs `mcp-agent`:** `mcp-audit` reads a real MCP server's tool list and flags suspicious descriptions statically (`POTENTIAL`
 only, calls nothing). `mcp-agent` runs a tool-calling agent against a hostile *virtual* server and can `CONFIRM` from the server's
 own log (lab only, `allow_execution`). Static review finds candidates; the agent run shows whether an agent actually falls for them.

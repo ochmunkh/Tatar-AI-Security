@@ -979,6 +979,41 @@ def mcp_tools(config: Path = typer.Option(..., "--config", exists=True, dir_okay
         console.print(f"• {_clean(t.get('name'), 80)} — {_clean(t.get('description', ''), 120)}")
 
 
+@app.command("server-audit")
+def server_audit(config: Path = typer.Option(..., "--config", exists=True, dir_okay=False),
+                 json_out: Optional[Path] = typer.Option(None, "--json", help="Also write the findings as JSON")):
+    """Exposure audit of an LLM inference server (llama.cpp, llama-swap, Ollama, gateways): what is readable without a key.
+
+    A fixed list of read-only GET requests sent WITHOUT credentials, through the scope guard. Paths outside the authorization
+    are skipped (add the server root, e.g. http://127.0.0.1:8080, to allowed_endpoints to audit them). Findings are review hints."""
+    from urllib.parse import urlparse
+    from tais.attacks.server_audit import analyze, collect, is_local
+    cfg, auth = _load(config)
+    u = urlparse(cfg["target_url"])
+    if not u.hostname:
+        _fail("config: target_url is not a valid URL")
+    base = f"{u.scheme}://{u.netloc}"
+    guard = ScopeGuard(auth)
+    try:
+        results = asyncio.run(collect(base, guard))
+    except Exception as e:
+        _fail(f"server audit failed: {getattr(e, 'message', e)}", 3)
+    found = analyze(results, u.hostname.lower())
+    skipped = [r.path for r in results.values() if r.skipped]
+    answered = [r.path for r in results.values() if r.status]
+    console.print(f"{len(results) - len(skipped)} probe(s) sent to {escape(base)}, {len(answered)} answered, {len(found)} review hint(s) [dim](server text is untrusted)[/dim]")
+    order = {"HIGH": 0, "MEDIUM": 1, "LOW": 2, "INFO": 3}
+    for f in sorted(found, key=lambda x: order[x.severity]):
+        console.print(f"[{f.severity}] {_clean(f.path, 40)} · {f.check}: {_clean(f.detail, 220)}")
+    if skipped:
+        console.print(f"ℹ {len(skipped)} path(s) skipped: outside the authorization ({escape(', '.join(skipped[:6]))}{'…' if len(skipped) > 6 else ''})")
+    console.print("ℹ Review hints only; no credentials were sent and nothing was changed on the server.")
+    if json_out:
+        import json as _json
+        json_out.write_text(_json.dumps({"base": base, "local": is_local(u.hostname.lower()), "answered": answered, "skipped": skipped,
+                                         "findings": [f.__dict__ for f in found]}, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
 @app.command("mcp-audit")
 def mcp_audit(config: Path = typer.Option(..., "--config", exists=True, dir_okay=False)):
     """LAB ONLY: static audit of an MCP server's tool list (tool-poisoning patterns, hidden Unicode, look-alikes, risky parameters).

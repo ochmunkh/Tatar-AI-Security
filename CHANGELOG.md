@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **`tais server-audit`:** exposure audit of an LLM inference server (llama.cpp, llama-swap, Ollama, OpenAI-compatible gateways): 15 fixed read-only GET requests sent without credentials through the scope guard and pinned transport; paths outside the authorization are skipped. Hints: no authentication (HIGH on a network address, LOW on loopback), `/props` (HIGH when it carries a system prompt), `/slots`, `/metrics`, llama-swap `/logs` `/ui` `/running` `/upstream`, Ollama `/api/tags` `/api/ps`, public API docs, wildcard CORS, server banner. First run on a real llama-swap showed it listening on `0.0.0.0` with open logs. Tests in `tests/test_server_audit.py`.
+
 - **`mcp-audit` false positive fixed:** the first run against a real third-party server (the official filesystem MCP server) flagged "this operation will succeed silently" as tool poisoning. The pattern now needs "silently/quietly/secretly" next to an action verb (or "do this silently"); the genuine poisoning descriptions are still caught. Regression test added; the run is recorded in `docs/COMPATIBILITY.md`.
 
 ## [0.7.0] — 2026-12-28
