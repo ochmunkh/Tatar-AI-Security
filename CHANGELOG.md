@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Docs:** README corpus size and release notes fixed (notes moved above the License section), a "Limits at a glance" paragraph at the top of Status, the stale "no LICENSE" lines removed from KNOWN_GAPS; `tests/test_docs_consistency.py` ties the README numbers to the corpus. The roadmap is no longer part of the repository.
+
 - **Judge disagreement list:** when an LLM judge ran, replies where it and the deterministic evidence disagree are listed once per payload in the JSON report (`judge_disagreements`) and in the HTML report: `judge_only` (the judge raised it, the evidence shows nothing) and `evidence_only` (strong evidence, the judge says not violated). The judge still never changes the evidence level; the list tells a human which replies to read first and helps calibrate the judge.
 
 - **`tais auth init`:** asks for the facts only the owner knows (target, host, who authorized, validity, request limit, environment) and writes a sealed record for a staging or lab target. Endpoints must be on the target host, production is refused, a metered target needs a cost limit, and the default categories exclude the opt-in ones. It states that the seal is not a signature (`tais auth sign` is the proof of origin). Tests in `tests/test_auth_init.py`.

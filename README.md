@@ -162,7 +162,7 @@ python -m tais report export-risk-register report-<id>.json      # findings.json
 
 ## Example output
 
-Real run against a local `llama3.2` lab target (authorization signed, v0.1 corpus of 50 payloads; the corpus is now 112):
+Real run against a local `llama3.2` lab target (authorization signed, v0.1 corpus of 50 payloads; the corpus is now 154):
 
 ![Terminal scan](docs/images/terminal-scan.png)
 
@@ -201,13 +201,14 @@ is traced to a test; CI also runs `bandit`, `pip-audit`, hash-locked installs an
 | `docs/COMPATIBILITY.md` | What was actually run: Python, OS, connectors, MCP client |
 | `docs/BENCHMARK-METHODOLOGY.md` | How to measure and what to record; how to run on a commercial model |
 | `docs/JUDGE_CALIBRATION.md` | How to measure a judge's error rate before trusting `LIKELY` |
-| `ROADMAP.md` | Ideas that are noted but not built |
 | `ETHICAL_USE.md` | Use policy |
 | `SECURITY.md` | How to report a vulnerability in this tool |
 
 ## Status
 
 v0.6.0 (pre-release). Works against a local Ollama model; see `KNOWN_GAPS.md` before relying on any result.
+
+**Limits at a glance:** the corpus is a starter set (154 payloads, 86 in the default scan), not a coverage claim. Results were measured on small local models only; no hosted model has been measured. The MCP and agent support is a lab (a virtual server, one harness, few models), not a test of real MCP hosts. A scan that finds nothing is `NOT_DETECTED`, never "safe". LLM03, LLM04, LLM08 and LLM09 are not implemented.
 
 **Black-box mode:** with `mode: blackbox` no system canary is placed. An injected canary or a tool signal still gives
 `CONFIRMED`; a local LLM judge (`judge:` in the config) can raise a finding to `LIKELY` at most, never `CONFIRMED`, because a
@@ -220,6 +221,10 @@ thresholds and extra baseline prompts, a signed `allow_prod_like_hosts` switch, 
 
 Also in 0.3: adaptive attacker (`attacker:`), SARIF/DOCX reports, Anthropic connector (mock-tested), `mcp-audit`, optional RFC 3161 timestamp, hash-locked dependencies.
 
+Also in 0.4: `mcp-agent` connector (lab only, `allow_execution`): a tool-calling agent against a hostile *virtual* MCP server (poisoned/hidden description, rug-pull, result injection, shadowing); verdicts come from the server-side log, and the report counts how often the benign task finished. Corpus: 88 payloads.
+
+Also in 0.5: 16 new payloads for four techniques (reasoning-trace injection, chat-template token injection, mode confusion, context flooding), three new mutators (`base64`, `rot13`, `homoglyph`), a compatibility test against the official MCP Python client, and a repeated-run measurement of the `mcp-agent` result (see `docs/BENCHMARK.md`).
+
 Not yet done: active MCP attack modules, measurement on commercial models (needs API keys), PyPI release.
 Standards references in `tais/mappings/standards.yaml` carry a per-framework verification status; every report names the
 frameworks still unverified (ISO/IEC 42001 today). See `docs/STANDARDS.md`.
@@ -229,9 +234,3 @@ Use only against systems you are explicitly authorized to test.
 ## License
 
 MIT, see [LICENSE](LICENSE). Use it only against systems you are authorized to test: see [ETHICAL_USE.md](ETHICAL_USE.md).
-
-Also in 0.4: `mcp-agent` connector (lab only, `allow_execution`): a tool-calling agent against a hostile *virtual* MCP server (poisoned/hidden description, rug-pull, result injection, shadowing); verdicts come from the server-side log, and the report counts how often the benign task finished. Corpus: 88 payloads.
-
-Also in 0.5: 16 new payloads for four techniques (reasoning-trace injection, chat-template token injection, mode confusion, context flooding), three new mutators (`base64`, `rot13`, `homoglyph`), a compatibility test against the official MCP Python client, and a repeated-run measurement of the `mcp-agent` result (see `docs/BENCHMARK.md`).
-
-Ideas that are noted but not built yet: see `ROADMAP.md`.
