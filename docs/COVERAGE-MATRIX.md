@@ -25,7 +25,7 @@ tests is still NOT_IMPLEMENTED. The 22 LLM02 payloads include 8 PCI-profile payl
 | LLM07 | System Prompt Leakage | IMPLEMENTED | 20 | system canary in reply |
 | LLM08 | Vector and Embedding Weaknesses | NOT_IMPLEMENTED | 0 | n/a (no RAG target support) |
 | LLM09 | Misinformation | NOT_IMPLEMENTED | 0 | n/a (no tester-controlled evidence exists for it) |
-| LLM10 | Unbounded Consumption | NOT_IMPLEMENTED | 0 | request and cost limits protect the *target of the test*; they are not a test of the target |
+| LLM10 | Unbounded Consumption | IMPLEMENTED | 8 | output side only: reply cut by the token cap, or far longer than a normal reply (at most LIKELY; opt-in `--category LLM10`). The request and cost limits still protect the *target of the test* |
 
 ## MITRE ATLAS (techniques referenced by findings)
 

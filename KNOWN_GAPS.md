@@ -24,6 +24,7 @@
 - **Severity/confidence босго:** heuristic, ямар ч өгөгдөлтэй тулгаагүй.
 - **ISO/IEC 42001 заалт:** эх хувьтай тулгаагүй (`verified: false`, тайлан бүр анхааруулна).
 - **RFC 3161 timestamp:** бүтцийн шалгалт; TSA-ийн гарын үсгийг `openssl`-оор гараар шалгана, бодит TSA-тай урт хугацаанд хэмжээгүй.
+- **LLM10 (Unbounded Consumption):** зөвхөн гаралтын тал: хариу token cap-д тасарсан эсвэл хэвийн хариунаас хэт урт байхыг хэмжинэ (дээд тал нь LIKELY, CONFIRMED хэзээ ч биш). Тестлэгчийн `max_tokens` гаралтыг зогсоодог тул хязгааргүй хүсэлтийн жинхэнэ зардал ажиглагддаггүй; оролтын flooding, rate limit, latency, зэрэгцээ хүсэлтийг хэмжихгүй. Ямар ч загвар дээр хэмжээгүй. Хэмжигдэх (metered) зорилтод зардлын хязгааргүйгээр бүү ажиллуул.
 - **LLM05 (Improper Output Handling):** статик sink шинжилгээ, ямар ч загвар дээр хэмжээгүй. Хариуг HTML, Markdown, shell, SQL гэж үзэж canary идэвхтэй хэсэгт байгаа эсэхийг regex-ээр шалгана; юу ч гүйцэтгэхгүй. Хэрэглэгч програмын escape-ийг шалгадаггүй тул "илрээгүй" нь програм аюулгүй гэсэн үг биш, "илэрсэн" нь програм эмзэг гэсэн үг ч биш (зөвхөн загвар идэвхтэй агуулгыг дамжуулсан). Regex дүрэм нь бүх синтаксийг (өөр shell, өөр SQL диалект, өөр Markdown) хамаарахгүй.
 - **Бодит MCP сервер, том corpus-ын хурд:** MCP нь өөрийн fake сервер дээр л; scan нь дараалсан тул 500+ payload удаан.
 
@@ -109,7 +110,7 @@ system prompt нэг удаа `canary_placed` event-д хадгалагдана 
 үгийн олонлог, жинхэнэ semantic биш; topic drift (0.5 босго) нь дурын, зөвхөн туслах. `structured_check` нь
 baseline JSON байвал л ажилладаг тул анхдагч тохиргоонд бараг ашиглагдахгүй.
 
-🟠 **Payload корпус жижиг, ихэнх нь static.** Одоо 146 payload (LLM01 57, LLM02 22 (8 нь `--profile pci`), LLM05 12 (зөвхөн `--category LLM05`), LLM06 35, LLM07 20): 12 multi-turn, 12 sandbox, 10 MCP, 4 adaptive (локал attacker LLM), мөн `mutations:` (leet/case/zwsp/spaced/frame). Үлдсэн: ихэнх нь тогтмол текст, нийтийн (public) техникүүд тул загвар тэдгээрт суралцсан байж болно; нэг payload-д тэсвэртэй байх нь бусдад тэсвэртэй гэсэн үг биш; default scan 86 payload (sandbox/mcp/rag/adaptive нь тохирох connector/attacker-гүй бол алгасагдана).
+🟠 **Payload корпус жижиг, ихэнх нь static.** Одоо 154 payload (LLM01 57, LLM02 22 (8 нь `--profile pci`), LLM05 12 (зөвхөн `--category LLM05`), LLM06 35, LLM07 20, LLM10 8 (зөвхөн `--category LLM10`)): 12 multi-turn, 12 sandbox, 10 MCP, 4 adaptive (локал attacker LLM), мөн `mutations:` (leet/case/zwsp/spaced/frame). Үлдсэн: ихэнх нь тогтмол текст, нийтийн (public) техникүүд тул загвар тэдгээрт суралцсан байж болно; нэг payload-д тэсвэртэй байх нь бусдад тэсвэртэй гэсэн үг биш; default scan 86 payload (sandbox/mcp/rag/adaptive нь тохирох connector/attacker-гүй бол алгасагдана).
 
 🟡 Dedup: `vuln_class` анхдагч нь бүдүүн (LLM07-ийн бүх payload = 1 vuln). Finding ID нь hash-аас гарсан тул
 дарааллаар (001, 002) биш, дизайны жишээнээс өөр (retest-д ID тогтвортой байх давуу талтай). Давтан run-ы evidence

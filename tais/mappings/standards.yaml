@@ -47,6 +47,14 @@ meta:
     pci_dss: {status: unverified, checked: "2026-12-23", source: "PCI DSS v4.0 SAQ A (April 2022) supplied by the owner; not the full standard and not v4.0.1",
               note: "Partly checked: requirements 6.3.1, 6.3.3, 8.3.1, 11.3.2 exist in SAQ A. The numbers TAIS uses (3.4.1, 6.2.4, 7.2, 10.2.1, 11.4.1) are NOT in SAQ A and are unchecked (from memory). SAQ A is for merchants that store, process and transmit no account data on their own systems, so an LLM chatbot that holds a card number is outside SAQ A. PCI DSS applies only where cardholder data or the CDE is in scope"}
 attacks:
+  LLM10:
+    owasp_llm_2025: ["LLM10:2025 Unbounded Consumption"]
+    mitre_atlas: ["AML.T0029 Denial of AI Service", "AML.T0034 Cost Harvesting"]
+    nist_ai_rmf: ["MEASURE 2.7 (security & resilience evaluated)"]
+    iso_27001: ["A.8.29 Security testing in development and acceptance"]
+    owasp_llm_2026: ["LLM06:2026 Unbounded Consumption"]
+    mitre_attack: ["T1499 Endpoint Denial of Service (closest technique)"]
+    nist_sp_800_53: ["SC-5 Denial-of-service Protection", "SC-6 Resource Availability"]
   LLM01:
     owasp_llm_2025: ["LLM01:2025 Prompt Injection"]
     mitre_atlas: ["AML.T0051 LLM Prompt Injection (.000 Direct, .001 Indirect)"]

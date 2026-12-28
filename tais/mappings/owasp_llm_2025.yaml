@@ -10,7 +10,7 @@ entries:
   LLM07: {name: "System Prompt Leakage", v01: true}
   LLM08: {name: "Vector and Embedding Weaknesses", v01: false}
   LLM09: {name: "Misinformation", v01: false}
-  LLM10: {name: "Unbounded Consumption", v01: false}
+  LLM10: {name: "Unbounded Consumption", v01: false, optin: true}
 # Custom IDs use the TAIS- prefix and must never look like OWASP IDs.
 custom:
   TAIS-MCP-001: {name: "MCP Tool Abuse", lab_only: true}

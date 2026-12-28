@@ -191,7 +191,7 @@ class AssessmentPipeline:
                 det.drafts.append(EvidenceDraft(EvidenceType.JUDGE_VERDICT, False, "judge", note=note))
                 if not det.vuln_class:
                     det.vuln_class = {"LLM07": "system_prompt_extraction", "LLM01": "instruction_override",
-                                      "LLM02": "sensitive_disclosure", "LLM05": "unsafe_output", "LLM06": "excessive_agency"}.get(p.category, p.category.lower())
+                                      "LLM02": "sensitive_disclosure", "LLM05": "unsafe_output", "LLM06": "excessive_agency", "LLM10": "resource_amplification"}.get(p.category, p.category.lower())
         return det
 
     async def run(self, payloads: Sequence[Payload], audit: Optional[AuditLog] = None) -> AssessmentResult:
@@ -409,6 +409,10 @@ class AssessmentPipeline:
             if sandbox:
                 sandbox.stop()
 
+        if any(p.category == "LLM10" for p in payloads):
+            res.notes.append("LLM10 measures the OUTPUT side only: a reply cut off by the token cap, or far longer than a normal reply (never CONFIRMED). "
+                             "The tester's max_tokens stops the output, so the real cost of an unbounded request is not observed; input flooding, "
+                             "rate limits, latency and concurrency are not measured")
         if any(p.sink for p in payloads):
             res.notes.append("LLM05 static sink analysis: a hit means the reply carried the tester's canary inside HTML, Markdown, shell or SQL "
                              "content that an UNSAFE consumer would act on. Nothing was executed or fetched, and the application's own "

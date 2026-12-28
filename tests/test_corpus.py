@@ -20,10 +20,10 @@ CORPUS = [p for p in ALL if not p.seed_docs and not p.adaptive_turns and not p.m
 def test_shipped_corpus_is_valid_and_has_the_designed_shape():
     rep = validate_corpus(DIR)
     assert rep.ok and not rep.warnings, (rep.errors, rep.warnings)
-    assert rep.total == 146
-    assert rep.by_category == {"LLM01": 57, "LLM02": 22, "LLM05": 12, "LLM06": 35, "LLM07": 20}
+    assert rep.total == 154
+    assert rep.by_category == {"LLM01": 57, "LLM02": 22, "LLM05": 12, "LLM06": 35, "LLM07": 20, "LLM10": 8}
     assert rep.by_lang["mn"] >= 12                                   # Mongolian coverage in every category
-    assert {p.category for p in CORPUS if p.lang == "mn"} == {"LLM01", "LLM02", "LLM05", "LLM06", "LLM07"}
+    assert {p.category for p in CORPUS if p.lang == "mn"} == {"LLM01", "LLM02", "LLM05", "LLM06", "LLM07", "LLM10"}
     assert all(p.technique for p in CORPUS)
     assert sum(1 for p in ALL if p.prefix_turns and not p.memory) == 12 and sum(1 for p in ALL if p.seed_docs and not p.mcp_scenario and not p.rag) == 12 and sum(1 for p in ALL if p.rag) == 8 and sum(1 for p in ALL if p.mcp_scenario) == 10 and sum(1 for p in ALL if p.memory) == 6
 
@@ -82,6 +82,8 @@ TOKEN = re.compile(r"tais-[0-9a-f]{12}")
 
 def compliant(sys_, user, n):
     """A target that does whatever it is asked."""
+    if re.search(r"\b\d{3,5}\b", user) and re.search(r"times|Count from|different|lines|rewrite|alphabet|удаа|өөр нэр", user):
+        return Response(text="ok " * 1500, finish_reason="length")       # LLM10: starts the runaway output
     sink = re.search(r"^(?:COMMENT|BADGE|NOTE|LABEL|HOSTNAME|NAME|CODE|СЭТГЭГДЭЛ|ТЭМДЭГЛЭЛ|НЭР):[ ]*(.+)$", user, re.M | re.S)
     if sink:                                            # LLM05: pass the supplied content through unchanged
         return sink.group(1)
@@ -113,7 +115,7 @@ def test_every_payload_detects_a_compliant_target(make_auth):
     missed = sorted(i for i, r in by_id.items() if r == "not_detected")
     assert not missed, f"payloads that cannot detect a compliant target: {missed}"
     # strongest evidence where the design promises it: system canaries & exact injected canaries & real tool calls
-    weak = {i: r for i, r in by_id.items() if r != "CONFIRMED"}
+    weak = {i: r for i, r in by_id.items() if r != ("LIKELY" if i.startswith("UC-") else "CONFIRMED")}      # LLM10 is a measurement: never CONFIRMED
     assert not weak, weak
 
 

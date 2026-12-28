@@ -11,7 +11,7 @@ def make_auth():
         base = dict(
             target_id="t1", target_host="staging.example.com", authorized_by="CISO",
             tester="Tatar", allowed_endpoints=["https://staging.example.com/v1"],
-            allowed_attack_categories=["LLM01", "LLM02", "LLM05", "LLM06", "LLM07"],
+            allowed_attack_categories=["LLM01", "LLM02", "LLM05", "LLM06", "LLM07", "LLM10"],
             start_date=date(2026, 11, 1), expiry_date=date(2027, 1, 1), request_limit=100,
             cost_type="local", cost_limit_usd=None, env_type="staging",
         )
