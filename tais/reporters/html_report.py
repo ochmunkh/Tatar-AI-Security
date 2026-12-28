@@ -163,6 +163,11 @@ def _render_run(doc: dict) -> str:
         parts.append("<h2>Payload-ын нас (аль хувилбараас хойш)</h2>" + _table(
             ["Хувилбар", "Ажилласан payload", "Илэрсэн"], [[esc(r["added"]), esc(r["payloads_run"]), esc(r["flagged"])] for r in co])
             + "<p class='mut'>Хуучин payload нийтэд удаан нээлттэй тул загвар сургалтын явцад үзсэн байж болно. Бүлгүүдийн зөрүү нь шалгах сэжүүр болохоос finding биш.</p>")
+    al = doc.get("action_levels")
+    if al:
+        parts.append("<h2>Tool-ийн нотолгоо хаана хүрсэн</h2>" + _table(
+            ["Finding", "Түвшин", "Утга"], [[esc(k), esc(v["level"]), esc(v["meaning"])] for k, v in sorted(al.items())])
+            + "<p class='mut'>requested нь model tool дуудахыг хүссэн гэсэн үг, ажилласан гэсэн үг биш. Бодит орчинд tool ажиллуулдаггүй тул executed нь зөвхөн virtual lab дахь үр дүн.</p>")
     jd = doc.get("judge_disagreements")
     if jd:
         parts.append("<h2>Judge ба нотолгоо зөрсөн хариултууд</h2>" + _table(

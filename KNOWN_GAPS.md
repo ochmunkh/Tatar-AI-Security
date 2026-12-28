@@ -138,6 +138,7 @@ pin хийнэ (`PinnedTransport`; TLS нь анхны hostname-ийг шалг�
 бүртгэл (хэзээ, хэн, ямар AuthRecord) байхгүй.
 🟡 Budget: remote зардлын тооцоо нь token-ыг char/4-өөр таамагладаг (`tiktoken` requirements-д ороогүй), гаралтыг
 256 token гэж үздэг, үнэ гараар. Зардлын лимит нь хүсэлт дууссаны дараа л шалгагдана.
+🟠 **Transcript-ийн нууцлал (`audit:` хэсгийн тохиргоо):** `redact_requests` (анхдагч `false`: халдлагын request бүтнээрээ хадгалагдана), `store_system_prompt` (анхдагч `true`: secret масклагдаад хадгалагдана; `false` бол зөвхөн sha256). Хариун дахь PII/secret маскалт үргэлж идэвхтэй, унтраадаггүй. Бодит хэрэглэгчийн өгөгдөл, жинхэнэ API key, дотоод prompt бүхий систем дээр ажиллахдаа `redact_requests: true`, `store_system_prompt: false` болгож, `key_file`-аар шифрлэ. Regex masking бүрэн хамгаалалт биш: түүнд бүү найд.
 🟡 PII masker нь regex (утас, регистр эвристик; false positive/negative-ийн тест цөөн). `targets.yaml`-д схемийн
 шалгалт байхгүй (бичгийн алдаатай түлхүүр чимээгүй алгасагдана). Хугацаа нь орон нутгийн огнооноор, цагийн бүсгүй.
 
