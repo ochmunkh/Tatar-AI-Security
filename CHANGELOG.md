@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Judge disagreement list:** when an LLM judge ran, replies where it and the deterministic evidence disagree are listed once per payload in the JSON report (`judge_disagreements`) and in the HTML report: `judge_only` (the judge raised it, the evidence shows nothing) and `evidence_only` (strong evidence, the judge says not violated). The judge still never changes the evidence level; the list tells a human which replies to read first and helps calibrate the judge.
+
 - **`tais auth init`:** asks for the facts only the owner knows (target, host, who authorized, validity, request limit, environment) and writes a sealed record for a staging or lab target. Endpoints must be on the target host, production is refused, a metered target needs a cost limit, and the default categories exclude the opt-in ones. It states that the seal is not a signature (`tais auth sign` is the proof of origin). Tests in `tests/test_auth_init.py`.
 
 - **Payload provenance:** every payload carries `added`, the release that first shipped it (set once per YAML file, derived from the git history; the validator requires it). The report gets `cohorts` (payloads run and flagged per release) and a "payload age" table, with the caution that older payloads have been public longer and may have been seen in training, so a gap is a hint, not a finding. `added` is not part of the corpus hash.

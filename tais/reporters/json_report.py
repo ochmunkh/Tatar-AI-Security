@@ -166,6 +166,7 @@ def build_report(res, cfg, payloads: Sequence[Payload], audit_dir: Optional[Path
         "standards": _standards_block({o.category for o in res.outcomes}),
         "standards_evidence": _standards_evidence(outcomes),
         "cohorts": _cohorts(outcomes),
+        "judge_disagreements": list(getattr(res, "judge_disagreements", []) or []),
     }
     return mask_obj(doc)
 

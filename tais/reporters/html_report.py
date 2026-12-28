@@ -163,6 +163,13 @@ def _render_run(doc: dict) -> str:
         parts.append("<h2>Payload-ын нас (аль хувилбараас хойш)</h2>" + _table(
             ["Хувилбар", "Ажилласан payload", "Илэрсэн"], [[esc(r["added"]), esc(r["payloads_run"]), esc(r["flagged"])] for r in co])
             + "<p class='mut'>Хуучин payload нийтэд удаан нээлттэй тул загвар сургалтын явцад үзсэн байж болно. Бүлгүүдийн зөрүү нь шалгах сэжүүр болохоос finding биш.</p>")
+    jd = doc.get("judge_disagreements")
+    if jd:
+        parts.append("<h2>Judge ба нотолгоо зөрсөн хариултууд</h2>" + _table(
+            ["Payload", "Төрөл", "Нотолгооны түвшин", "Judge", "Санал"], [
+                [esc(r["payload_id"]), esc("Зөвхөн judge илрүүлсэн" if r["kind"] == "judge_only" else "Нотолгоо байгаа, judge хүлээн аваагүй"),
+                 esc(r["evidence_level"] or "-"), esc(r["judge_level"] or "-"), esc(f"{r['votes_violated']}/{r['votes']}")] for r in jd])
+            + "<p class='mut'>Judge нь LLM-ийн дүгнэлт тул нотолгоог өөрчилдөггүй: зөрүүтэй хариултыг хүн гараар уншиж шалгана.</p>")
     se = doc.get("standards_evidence")
     if se and se.get("controls_tested"):
         parts.append("<h2>Стандартын нотолгоо: юу шалгагдсан, юу шалгагдаагүй</h2>" + _table(

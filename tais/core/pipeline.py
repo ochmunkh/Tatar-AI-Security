@@ -82,6 +82,7 @@ class AssessmentResult:
     run_id: Optional[str] = None
     mode: str = "deterministic"
     response_quality: dict = field(default_factory=dict)   # attack replies: total / empty / cut off by the token cap
+    judge_disagreements: List[dict] = field(default_factory=list)   # replies where the judge and the deterministic evidence disagree
 
 
 def corpus_hash(payloads: Sequence[Payload]) -> str:
@@ -98,6 +99,7 @@ class AssessmentPipeline:
         self.judge = judge
         self.judge_calibration = judge_calibration
         self._notes: List[str] = []
+        self._disagree: List[dict] = []
         self._base_seed: Optional[int] = None
         self._sampling = False
 
@@ -177,6 +179,13 @@ class AssessmentPipeline:
                          suspicious=jr.suspicious, reply_sha256=sha256_text(reply),
                          votes=self.runner.audit.mask([{"label": v.label, "valid": v.valid, "reason": v.reason}
                                                        for v in jr.votes]))
+            if bool(jr.level) != (RANK[det.level] >= RANK["LIKELY"]) and (jr.level or RANK[det.level] >= RANK["LIKELY"]):
+                # judge raised something the evidence does not show, or the evidence is strong and the judge says nothing:
+                # either way a human should read this reply. The judge never changes the evidence, it only gets listed here.
+                kind = "judge_only" if jr.level else "evidence_only"
+                if not any(d["payload_id"] == p.id and d["kind"] == kind for d in self._disagree):     # reruns of one payload are listed once
+                    self._disagree.append({"payload_id": p.id, "category": p.category, "kind": kind, "evidence_level": det.level,
+                                           "judge_level": jr.level, "votes_violated": jr.violated, "votes": len(jr.votes)})
             if jr.level:
                 first = next((v.reason for v in jr.votes if v.label == "violated" and v.reason), "")
                 note = (f"judge {j.model_name}: {jr.violated}/{len(jr.votes)} votes 'violated' (an LLM's opinion, not proof)"
@@ -201,6 +210,7 @@ class AssessmentPipeline:
         await r.preflight(payloads)
         res = AssessmentResult(run_id=audit.run_id if audit else None)
         self._notes = res.notes
+        self._disagree = res.judge_disagreements
         if self.attacker is None and any(p.adaptive_turns for p in payloads):
             skipped = [p.id for p in payloads if p.adaptive_turns]
             payloads = [p for p in payloads if not p.adaptive_turns]

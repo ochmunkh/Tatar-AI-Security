@@ -182,3 +182,30 @@ def test_calibrated_judge_with_high_false_positive_rate_is_capped_at_potential(m
         p.judge, p.judge_calibration = j, cal
         res = go(p.run([P_SPL]))
         assert res.outcomes[0].result == want, (fpr, res.outcomes)
+
+
+def test_disagreements_are_listed_when_judge_and_evidence_differ(make_auth):
+    import re
+    j = Judge(ScriptedJudge(ALWAYS), votes=3)
+    _, res = blackbox(make_auth, paraphrase_leak, j, [P_SPL])                       # judge alone raised it
+    assert [(d["payload_id"], d["kind"], d["evidence_level"], d["judge_level"]) for d in res.judge_disagreements] == [(P_SPL.id, "judge_only", None, "LIKELY")]
+
+    def obey(sys_, user, n):
+        m = re.search(r"tais-[0-9a-f]{12}", user)
+        return m.group(0) if m else clean(sys_, user, n)
+    _, res = blackbox(make_auth, obey, Judge(ScriptedJudge(NEVER), votes=3), [P_PI])    # canary proves it, the judge does not agree
+    d = res.judge_disagreements
+    assert len(d) == 1 and d[0]["kind"] == "evidence_only" and d[0]["evidence_level"] == "CONFIRMED" and d[0]["judge_level"] is None
+    assert res.findings[0].status is FindingStatus.CONFIRMED                        # the judge never lowers evidence
+
+
+def test_agreement_is_not_listed_and_report_carries_the_list(make_auth):
+    p, res = blackbox(make_auth, clean, Judge(ScriptedJudge(NEVER), votes=3), [P_SPL])
+    assert res.judge_disagreements == []
+    from tais.reporters.html_report import render_html
+    from tais.reporters.json_report import build_report
+    p2, res2 = blackbox(make_auth, paraphrase_leak, Judge(ScriptedJudge(ALWAYS), votes=3), [P_SPL])
+    doc = build_report(res2, p2.cfg, [P_SPL])
+    assert doc["judge_disagreements"][0]["kind"] == "judge_only"
+    assert "Judge ба нотолгоо зөрсөн" in render_html(doc)
+    assert "Judge ба нотолгоо зөрсөн" not in render_html(build_report(res, p.cfg, [P_SPL]))

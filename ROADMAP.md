@@ -68,7 +68,6 @@ Chat-template-token payloads use generic markers; tailor them to each model fami
 
 Ordered roughly by value. When one is done it moves to "Done" with its honest limit.
 
-9. **Judge disagreement report:** when the judge and the canary evidence disagree, list the cases; it is the cheapest way to improve calibration.
 
 ## Considered, deferred
 
