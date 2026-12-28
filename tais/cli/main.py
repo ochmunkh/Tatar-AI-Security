@@ -8,7 +8,7 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 import typer
 import yaml
@@ -35,7 +35,7 @@ from tais.core.pipeline import AssessmentPipeline, PipelineConfig, run_many
 from tais.core.runner import Runner
 from tais.connectors.pinning import PinnedTransport
 from tais.core.scope import ScopeGuard, ScopeViolation
-from tais.mappings import optin_categories, v01_categories
+from tais.mappings import load_owasp, optin_categories, v01_categories
 from tais.payloads import load_payloads
 from tais.schemas.auth_record import AuthRecord, CostType, EnvType
 
@@ -334,6 +334,60 @@ def init_lab(model: str = typer.Option("llama3.2", "--model", help="Ollama model
         f"model: {model}\nmax_tokens: 512\ntimeout: 120\npayloads_dir: builtin\nseed: 0\n", encoding="utf-8")
     console.print(f"[green]wrote[/green] {auth_path} (sealed, valid {days} days, lab/localhost only) and {cfg_path}")
     console.print(f"next: ollama pull {model}  &&  python -m tais scan --config {cfg_path}")
+
+
+@auth_app.command("init")
+def auth_init(out: Path = typer.Option(Path("auth/engagement.json"), "--out", help="Where to write the sealed authorization record"),
+              force: bool = typer.Option(False, "--force", help="Overwrite an existing file"),
+              target_id: str = typer.Option(..., prompt="Target id (a short name for the system, e.g. support-bot-staging)"),
+              target_host: str = typer.Option(..., prompt="Target host name (e.g. staging.example.com)"),
+              authorized_by: str = typer.Option(..., prompt="Who authorized this test (the owner's name and role; nobody is filled in for you)"),
+              tester: str = typer.Option("", "--tester", help="Tester name (default: asked, then the OS user)"),
+              endpoint: List[str] = typer.Option(None, "--endpoint", help="Allowed endpoint URL (repeat for several)"),
+              categories: str = typer.Option("", "--categories", help="Comma-separated OWASP categories (default: the v0.1 suite)"),
+              days: int = typer.Option(30, "--days", min=1, max=365, prompt="Valid for how many days", help="Authorization validity"),
+              request_limit: int = typer.Option(500, "--request-limit", min=1, prompt="Request limit", help="Hard cap on requests"),
+              env_type: str = typer.Option("staging", "--env", prompt="Environment (staging or lab; production is never allowed)"),
+              cost_limit_usd: Optional[float] = typer.Option(None, "--cost-limit-usd", help="Required for a remote (metered) target; leave empty for a local one"),
+              metered: Optional[bool] = typer.Option(None, "--metered/--local", help="Is the target a paid API? (asked when not given and the host is not local)")):
+    """Write a sealed authorization record from a few questions (staging or lab targets only).
+
+    It asks for facts only the owner knows and never invents a name, a date range or a limit for you. The seal only detects edits:
+    it does not prove who approved the test (use `tais auth keygen` / `tais auth sign` for that)."""
+    import getpass
+    from datetime import date, timedelta
+    from urllib.parse import urlparse
+    if out.exists() and not force:
+        _fail(f"{out} already exists (use --force to overwrite)")
+    eps = list(endpoint or []) or [typer.prompt("Allowed endpoint URL (e.g. https://staging.example.com/v1)")]
+    for ep in eps:
+        u = urlparse(ep)
+        if u.scheme not in ("http", "https") or (u.hostname or "").lower() != target_host.strip().lower():
+            _fail(f"endpoint {ep!r} must be an http(s) URL on the target host {target_host!r}")
+    cats = [c.strip().upper() for c in categories.split(",") if c.strip()] or list(v01_categories())
+    known = set(load_owasp()["entries"])
+    if [c for c in cats if c not in known]:
+        _fail(f"unknown category: {', '.join(c for c in cats if c not in known)} (known: {', '.join(sorted(known))})")
+    if env_type not in ("staging", "lab"):
+        _fail("environment must be 'staging' or 'lab'")
+    host = target_host.strip().lower()
+    local = host in ("localhost", "127.0.0.1", "::1") or host.endswith(".localhost")
+    if cost_limit_usd is None and not local and (metered if metered is not None else typer.confirm("Is this target metered (a paid API)?", default=False)):
+        cost_limit_usd = float(typer.prompt("Cost limit in USD"))
+    today = date.today()
+    try:
+        rec = AuthRecord(target_id=target_id.strip(), target_host=target_host.strip(), authorized_by=authorized_by.strip(),
+                         tester=(tester or typer.prompt("Tester name", default=getpass.getuser())).strip(), allowed_endpoints=eps,
+                         allowed_attack_categories=cats, start_date=today, expiry_date=today + timedelta(days=days),
+                         request_limit=request_limit, cost_type=CostType.REMOTE if cost_limit_usd else CostType.LOCAL,
+                         cost_limit_usd=cost_limit_usd or None, env_type=EnvType(env_type)).sealed()
+    except ValueError as e:
+        _fail(f"invalid authorization: {e}")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    write_private(out, rec.model_dump_json(indent=2))
+    console.print(f"[green]wrote[/green] {escape(str(out))} (sealed; valid {rec.start_date} to {rec.expiry_date}; {len(cats)} categories; "
+                  f"{request_limit} requests)")
+    console.print("[yellow]⚠ sealed is not signed: it does not prove who approved the test. Have the owner run `tais auth sign`.[/yellow]")
 
 
 @auth_app.command("keygen")

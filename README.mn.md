@@ -92,7 +92,8 @@ payload mutation, severity босго/нэмэлт baseline prompt тохирг�
     python -m venv .venv && . .venv/bin/activate
     pip install -r requirements-dev.txt
     python -m pytest -q
-    python -m tais auth seal auth/signed_auth.json     # SIGNED_AUTH_TEMPLATE.json-оос хуулж бөглөнө (sha256 битүүмж)
+    python -m tais auth init --out auth/engagement.json   # асуултаар sealed auth үүсгэнэ (staging/lab)
+python -m tais auth seal auth/signed_auth.json     # SIGNED_AUTH_TEMPLATE.json-оос хуулж бөглөнө (sha256 битүүмж)
     python -m tais auth keygen keys/                    # approver: Ed25519 түлхүүр (private нь нууц)
     python -m tais auth sign auth/x.json --key keys/approver.key.pem
     python -m tais auth verify auth/x.json --pubkey keys/approver.pub.pem

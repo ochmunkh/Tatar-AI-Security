@@ -1,4 +1,4 @@
-# Roadmap
+﻿# Roadmap
 
 Ideas that are noted but **not implemented**. Nothing here is a promise or a date; measured limits of what exists live in `KNOWN_GAPS.md`.
 
@@ -68,7 +68,6 @@ Chat-template-token payloads use generic markers; tailor them to each model fami
 
 Ordered roughly by value. When one is done it moves to "Done" with its honest limit.
 
-5. **Auth-record intake wizard:** `tais auth init` asks the questions and writes a sealed record, so a first real engagement does not start from hand-edited JSON.
 9. **Judge disagreement report:** when the judge and the canary evidence disagree, list the cases; it is the cheapest way to improve calibration.
 
 ## Considered, deferred
