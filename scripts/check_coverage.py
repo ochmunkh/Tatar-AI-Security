@@ -4,7 +4,7 @@ Floors are set a few points below what is measured today, so they catch a real d
 import json
 import sys
 
-OVERALL = 88.0
+OVERALL = 92.0
 CRITICAL = {                                    # file suffix -> minimum percent
     "tais/analyzers/engine.py": 92.0,           # evidence rules: what becomes CONFIRMED
     "tais/analyzers/canary_registry.py": 95.0,
@@ -15,7 +15,12 @@ CRITICAL = {                                    # file suffix -> minimum percent
     "tais/core/runner.py": 92.0,
     "tais/core/pipeline.py": 92.0,
     "tais/core/audit.py": 88.0,                 # hash-chained transcript
-    "tais/core/auth.py": 70.0,                  # weakest critical file today (75.9): raise it
+    "tais/core/auth.py": 95.0,                  # was 75.9; the error paths are tested now
+    "tais/core/fsutil.py": 82.0,
+    "tais/analyzers/output_sink.py": 95.0,      # LLM05 static sink analysis
+    "tais/connectors/memory_conn.py": 90.0,
+    "tais/reporters/compare.py": 95.0,
+    "tais/cli/main.py": 68.0,                   # still the weakest file (72%): judge calibrate, init, probe, mcp-tools paths are untested
 }
 
 

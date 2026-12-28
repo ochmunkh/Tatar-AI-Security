@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Tests / coverage gate:** new tests for connector construction (every `connector:` kind, lab and opt-in rules, key from the environment), authorization-file errors, private file output, and the audit commands end to end (`show`, `verify`, `sign` with a matching and a wrong key, `genkey`, a tampered transcript, `prune`). `core/auth.py` 76% -> 100%; overall 94% -> 95%. CI floors raised (overall 92, `auth.py` 95, plus floors for the new LLM05 / memory / retest code).
+
 - **Mutators:** `translit` (Mongolian Cyrillic written the casual Latin way, e.g. "mongoloor"; English payloads produce no variant) and `html_comment` (the request hidden in an HTML comment of a page the assistant is asked to summarize). LLM05 (`sink`) and `memory` payloads are never mutated, because their markup or planting turn is the payload.
 
 - **`tais report retest old.json new.json`:** per-finding retest using the stable finding IDs: still_present, stronger, weaker, no_longer_detected (the payloads ran again and did not land; NOT a fix) and not_retested (none of its payloads ran again, so the report says nothing). Lists new findings; `--fail-on-present` exits 1 when a CONFIRMED finding is still present.

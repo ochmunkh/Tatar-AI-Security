@@ -24,7 +24,7 @@ Most techniques have 2-4 payloads; one payload resisted says little. Keep them h
 
 ### Raise coverage where it is weakest
 
-`core/auth.py` (~76%) and `cli/main.py` (~66%) are the weakest; the CI floors are deliberately low there today.
+`core/auth.py` is now 100%. `cli/main.py` (72%) is the weakest file: the `judge calibrate`, `init`, `probe` and `mcp-tools` paths are untested, and its CI floor is deliberately low (68%). Overall coverage is 95% (floor 92%).
 
 ### Verify what is still unverified
 
