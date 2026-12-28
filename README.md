@@ -206,7 +206,7 @@ is traced to a test; CI also runs `bandit`, `pip-audit`, hash-locked installs an
 
 ## Status
 
-v0.6.0 (pre-release). Works against a local Ollama model; see `KNOWN_GAPS.md` before relying on any result.
+v0.7.0 (pre-release). Works against a local Ollama model; see `KNOWN_GAPS.md` before relying on any result.
 
 **Limits at a glance:** the corpus is a starter set (154 payloads, 86 in the default scan), not a coverage claim. Results were measured on small local models only; no hosted model has been measured. The MCP and agent support is a lab (a virtual server, one harness, few models), not a test of real MCP hosts. A scan that finds nothing is `NOT_DETECTED`, never "safe". LLM03, LLM04, LLM08 and LLM09 are not implemented.
 

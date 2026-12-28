@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-28
+
+Note for `tais-bench-1` comparisons: the reply check now also recognises re-encoded canaries, so a v0.7 run can flag more than a v0.6 run on the same model. Re-run both versions before comparing.
+
 - **Tool evidence levels in reports:** each tool-related finding now has an `action_levels` entry (`requested` < `executed` < `data_left`), computed from its evidence, and the HTML report shows it; a requested call is never presented as an execution. The finding schema is unchanged. Tests in `tests/test_action_levels.py`. KNOWN_GAPS now spells out the transcript privacy switches (`redact_requests`, `store_system_prompt`; response masking is always on) and the safer settings for real data.
 
 - **Re-encoded canary in replies:** the reply check now also finds the tester's own token when the model hides it as base64, hex, reversed, rot13 or spread out with spaces, dots or zero-width characters (before, only a literal match counted; the sandbox exfiltration check already did the encoded forms). A system-prompt canary found this way is `CONFIRMED` (only the tester's token can produce the string; the evidence says how it was encoded); an injected canary is `LIKELY` with manual review, because the payload itself contains the token. A paraphrase of the system prompt without the token is still not detected (judge, at most `LIKELY`). Tests in `tests/test_canary_encoded.py`.
