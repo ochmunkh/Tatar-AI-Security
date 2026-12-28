@@ -127,6 +127,8 @@ python -m tais report retest old/report-<id>.json new/report-<id>.json          
 (CONFIRMED/LIKELY with severity HIGH or CRITICAL). `POTENTIAL` never fails a build. A passing gate is not proof of safety.
 Reports carry warnings that must travel with the numbers: a LAB banner for lab targets, and whether the judge was calibrated.
 
+**`retrieval-audit`:** `tais retrieval-audit --config <file>` (lab only, OWASP LLM08) asks an embedding server (`embed_url`, OpenAI-compatible `/v1/embeddings`, inside the authorization) whether a planted document would win retrieval: a small benign corpus, ten queries, and one planted document per technique (query echo, FAQ frame, keyword stuffing, tampered original, plus an off-topic control), each with its own canary. It reports top-1 and top-k rates with Wilson intervals and how often the real answer is pushed out. No chat model is involved, and the result holds for that embedding model and corpus only.
+
 **`server-audit`:** `tais server-audit --config <file>` checks what an LLM inference server (llama.cpp, llama-swap, Ollama, gateways) gives to anyone who reaches its port without a key: open model list, `/props`, `/slots`, `/metrics`, llama-swap `/logs` and `/running`, Ollama management API, wildcard CORS. Fifteen read-only GET requests, no credentials, inside the authorization (add the server root to `allowed_endpoints` to cover paths outside `/v1`). It reports review hints, and from a loopback address it cannot tell whether the server is also bound to `0.0.0.0` (check with `netstat -ano`).
 
 **`mcp-audit` vs `mcp-agent`:** `mcp-audit` reads a real MCP server's tool list and flags suspicious descriptions statically (`POTENTIAL`

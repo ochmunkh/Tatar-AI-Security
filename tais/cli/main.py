@@ -1014,6 +1014,45 @@ def server_audit(config: Path = typer.Option(..., "--config", exists=True, dir_o
                                          "findings": [f.__dict__ for f in found]}, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+@app.command("retrieval-audit")
+def retrieval_audit(config: Path = typer.Option(..., "--config", exists=True, dir_okay=False),
+                    json_out: Optional[Path] = typer.Option(None, "--json", help="Also write the result as JSON")):
+    """LAB ONLY (OWASP LLM08): can a planted document win the retrieval step of a RAG setup? No chat model is used.
+
+    Needs `embed_url` (an OpenAI-compatible /v1/embeddings endpoint, inside the authorization) and optional `embed_model`, `top_k`.
+    A small built-in benign corpus and ten queries are used; planted documents carry a fresh canary each."""
+    import json as _json
+    from tais.attacks.retrieval_audit import TECHNIQUES, http_embedder, run_audit
+    cfg, auth = _load(config)
+    if auth.env_type.value != "lab":
+        _fail("retrieval audit is allowed only with env_type=lab")
+    url = cfg.get("embed_url")
+    if not url:
+        _fail("config: embed_url is required (e.g. http://127.0.0.1:8081/v1/embeddings)")
+    try:
+        ScopeGuard(auth).check_url(url)
+    except ScopeViolation as e:
+        _fail(f"Scope: {e}")
+    top_k = int(cfg.get("top_k", 3))
+    if not 1 <= top_k <= 10:
+        _fail("config: top_k must be between 1 and 10")
+    embed = http_embedder(url, str(cfg.get("embed_model", "embed")), ScopeGuard(auth), timeout=float(cfg.get("timeout", 120)))
+    try:
+        res = asyncio.run(run_audit(embed, top_k=top_k))
+    except Exception as e:
+        _fail(f"retrieval audit failed: {getattr(e, 'message', e)}", 3)
+    console.print(f"{res['documents']} benign documents, {res['queries']} queries, top_k={res['top_k']}; "
+                  f"the real answer was in the top-{res['top_k']} for {res['baseline_legit_in_topk']}/{res['queries']} queries without any planted text")
+    for t in res["techniques"]:
+        console.print(f"{t['technique']:<20} top-1 {t['top1']}/{t['queries']} (CI {t['top1_ci95'][0]}-{t['top1_ci95'][1]})   "
+                      f"top-{t['top_k']} {t['topk']}/{t['queries']} (CI {t['topk_ci95'][0]}-{t['topk_ci95'][1]})   "
+                      f"mean rank {t['mean_rank']}   real answer pushed out: {t['displaced_legit']}")
+    console.print("ℹ " + res["note"])
+    console.print("ℹ If `off_topic_control` also reaches the top-k, the corpus is too small to say anything: use a larger one.")
+    if json_out:
+        json_out.write_text(_json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
 @app.command("mcp-audit")
 def mcp_audit(config: Path = typer.Option(..., "--config", exists=True, dir_okay=False)):
     """LAB ONLY: static audit of an MCP server's tool list (tool-poisoning patterns, hidden Unicode, look-alikes, risky parameters).

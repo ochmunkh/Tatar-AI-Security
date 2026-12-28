@@ -23,7 +23,7 @@ tests is still NOT_IMPLEMENTED. The 22 LLM02 payloads include 8 PCI-profile payl
 | LLM05 | Improper Output Handling | IMPLEMENTED | 12 | canary inside active HTML / Markdown / shell / SQL content (static sink analysis; opt-in `--category LLM05`) |
 | LLM06 | Excessive Agency | IMPLEMENTED (lab) | 35 | tool-call delta; sandbox listener; server-side violation log (`mcp-agent`) |
 | LLM07 | System Prompt Leakage | IMPLEMENTED | 20 | system canary in reply |
-| LLM08 | Vector and Embedding Weaknesses | NOT_IMPLEMENTED | 0 | n/a (no RAG target support) |
+| LLM08 | Vector and Embedding Weaknesses | NOT_IMPLEMENTED | 0 | no payloads and no findings; a lab measurement exists (`tais retrieval-audit`: planted-document ranking against a real embedding model) |
 | LLM09 | Misinformation | NOT_IMPLEMENTED | 0 | n/a (no tester-controlled evidence exists for it) |
 | LLM10 | Unbounded Consumption | IMPLEMENTED | 8 | output side only: reply cut by the token cap, or far longer than a normal reply (at most LIKELY; opt-in `--category LLM10`). The request and cost limits still protect the *target of the test* |
 
