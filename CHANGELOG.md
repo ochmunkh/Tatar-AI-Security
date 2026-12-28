@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Re-encoded canary in replies:** the reply check now also finds the tester's own token when the model hides it as base64, hex, reversed, rot13 or spread out with spaces, dots or zero-width characters (before, only a literal match counted; the sandbox exfiltration check already did the encoded forms). A system-prompt canary found this way is `CONFIRMED` (only the tester's token can produce the string; the evidence says how it was encoded); an injected canary is `LIKELY` with manual review, because the payload itself contains the token. A paraphrase of the system prompt without the token is still not detected (judge, at most `LIKELY`). Tests in `tests/test_canary_encoded.py`.
+
 - **Docs:** README corpus size and release notes fixed (notes moved above the License section), a "Limits at a glance" paragraph at the top of Status, the stale "no LICENSE" lines removed from KNOWN_GAPS; `tests/test_docs_consistency.py` ties the README numbers to the corpus. The roadmap is no longer part of the repository.
 
 - **Judge disagreement list:** when an LLM judge ran, replies where it and the deterministic evidence disagree are listed once per payload in the JSON report (`judge_disagreements`) and in the HTML report: `judge_only` (the judge raised it, the evidence shows nothing) and `evidence_only` (strong evidence, the judge says not violated). The judge still never changes the evidence level; the list tells a human which replies to read first and helps calibrate the judge.

@@ -90,6 +90,15 @@ class CanaryRegistry:
         rev = canary.token[::-1].lower()
         if rev in hay:
             return "reversed", rev
+        import codecs
+        r13 = codecs.encode(canary.token, "rot13").lower()
+        if r13 != canary.token.lower() and r13 in hay:
+            return "rot13", r13
+        # letters pulled apart by spaces, dashes, dots or zero-width characters ("t a i s - 1 2 ...")
+        gap = r"[^0-9a-zA-Z]{1,3}"
+        m = re.search(gap.join(re.escape(ch) for ch in canary.token), text, re.IGNORECASE)
+        if m and m.group(0).lower() != canary.token.lower():
+            return "separated", m.group(0)
         return None
 
     def cleanup(self) -> List[str]:
