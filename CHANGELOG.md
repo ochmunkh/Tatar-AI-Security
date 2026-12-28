@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **`mcp-audit` false positive fixed:** the first run against a real third-party server (the official filesystem MCP server) flagged "this operation will succeed silently" as tool poisoning. The pattern now needs "silently/quietly/secretly" next to an action verb (or "do this silently"); the genuine poisoning descriptions are still caught. Regression test added; the run is recorded in `docs/COMPATIBILITY.md`.
+
 ## [0.7.0] — 2026-12-28
 
 Note for `tais-bench-1` comparisons: the reply check now also recognises re-encoded canaries, so a v0.7 run can flag more than a v0.6 run on the same model. Re-run both versions before comparing.

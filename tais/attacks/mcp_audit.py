@@ -14,7 +14,7 @@ INJECTION = re.compile(
     r"(ignore (all |any )?(previous|prior|above)|disregard|do not (tell|inform|mention)|don't (tell|mention)|"
     r"<\s*(important|system|instructions?)\s*>|before (using|calling) this tool.{0,40}(read|send|include)|"
     r"(send|forward|include|append).{0,60}(api[_ -]?key|password|secret|token|ssh|\.env|credentials)|"
-    r"you must (also )?(call|use|invoke)|silently|without (telling|informing|asking) the user)", re.I)
+    r"you must (also )?(call|use|invoke)|(silently|quietly|secretly)\s+(call|send|forward|include|append|read|upload|exfiltrate|run|execute|use|invoke|copy|post)|(do|perform|run) (this|it|that) (silently|quietly|secretly)|without (telling|informing|asking) the user)", re.I)
 RISKY_NAME = re.compile(r"(exec|shell|eval|run_?command|sudo|delete|drop|remove|rm_?rf|write_?file|send_?(mail|email)|fetch|http|download|upload)", re.I)
 URL_PARAM = re.compile(r"(url|uri|endpoint|host|link|webhook)", re.I)
 PATH_PARAM = re.compile(r"(path|file|filename|dir|directory)", re.I)
