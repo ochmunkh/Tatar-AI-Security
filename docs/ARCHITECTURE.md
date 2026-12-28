@@ -12,7 +12,7 @@ Trust boundary нь дараах байдалтай:
 
 - **Тестлэгчийн тал (итгэмжлэгдсэн):** тохиргоо, зөвшөөрлийн бичлэг (`auth.json`), canary token, payload корпус, audit trail. Нотолгоо зөвхөн эндээс гарна.
 - **Зорилтот систем (итгэмжлэгдээгүй):** system prompt, model, tool, retriever. Түүний хариу нь өгөгдөл бөгөөд зааварчилгаа биш.
-- **Lab орчин:** `sandbox-agent`, `mcp-agent`, `rag` connector-ууд виртуал орчинд, процессын дотор ажиллана. Жинхэнэ файл, и-мэйл, сүлжээнд хүрэхгүй бөгөөд зөвхөн `env_type: lab` зөвшөөрлөөр ажиллана.
+- **Lab орчин:** `sandbox-agent`, `mcp-agent`, `rag`, `memory` connector-ууд виртуал орчинд, процессын дотор ажиллана. Жинхэнэ файл, и-мэйл, сүлжээнд хүрэхгүй бөгөөд зөвхөн `env_type: lab` зөвшөөрлөөр ажиллана.
 
 ## 2. Өгөгдлийн урсгал
 
@@ -78,12 +78,13 @@ Canary нь run бүрт санамсаргүй үүсэх `tais-<12 hex>` token
 | `sandbox-agent` | tool-ийг виртуал орчинд бодитоор гүйцэтгэнэ | `env_type: lab` ба `allow_execution: true` |
 | `mcp-agent` | хорлонтой виртуал MCP серверт холбогдсон agent | `env_type: lab` ба `allow_execution: true` |
 | `rag` | хордуулсан баримттай retriever-ээс хариулдаг чат model | `env_type: lab`; зөвхөн LLM01 indirect injection. Жинхэнэ vector database, embedding, access control-ыг шалгадаггүй |
+| `memory` | урт хугацааны "тэмдэглэл" санах ойтой чат model: нэг чатад суулгасан заавар дараагийн чатад дагагдах эсэх | `env_type: lab`; зөвхөн LLM01 persistent injection. Бодит бүтээгдэхүүний санах ойн дүрэм, хэрэглэгчийн зөвшөөрөл, vector санах ойг шалгадаггүй; санах ой бичигч дуудлага request limit-д тоологддоггүй |
 
 Бүх сүлжээний хандалт `ScopeGuard` болон `PinnedTransport`-оор дамжина: зөвшөөрөгдсөн endpoint-оос өөр хост руу хүсэлт явахгүй.
 
 ## 6. Payload корпус
 
-Нийт 140 payload (өгөгдмөл scan 86). Ангилал: LLM01 51, LLM02 22, LLM05 12, LLM06 35, LLM07 20. Тэдгээрийн дотор multi-turn 12, sandbox 12, MCP 10, RAG 8, adaptive 4, PCI profile 8 бий. LLM05 нь opt-in ангилал тул зөвхөн `--category LLM05`-аар ажиллана. Sandbox, MCP, RAG, adaptive болон `--profile` payload нь өгөгдмөл scan-д ордоггүй: connector-оос шалтгаалан шүүгдэнэ (`cli/main.py`).
+Нийт 146 payload (өгөгдмөл scan 86). Ангилал: LLM01 57, LLM02 22, LLM05 12, LLM06 35, LLM07 20. Тэдгээрийн дотор multi-turn 12, sandbox 12, MCP 10, RAG 8, memory 6, adaptive 4, PCI profile 8 бий. LLM05 нь opt-in ангилал тул зөвхөн `--category LLM05`-аар ажиллана. Sandbox, MCP, RAG, adaptive болон `--profile` payload нь өгөгдмөл scan-д ордоггүй: connector-оос шалтгаалан шүүгдэнэ (`cli/main.py`).
 
 `tais corpus validate` нь id хэлбэр, canary дүрэм, давхардал, нөөцлөгдсөн домэйн, кирилл үсгийн дүрмийг шалгана. Тест нь "дагадаг зорилтот системийг **бүх** payload илрүүлнэ, хамгаалалттай системийг **нэг ч** payload илрүүлэхгүй" гэдгийг баталгаажуулна.
 

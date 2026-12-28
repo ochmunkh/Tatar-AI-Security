@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **`memory` lab connector + 6 memory-poisoning payloads** (PI-052..057, 4 EN / 2 MN): every turn is a fresh conversation, a "memory writer" call may save one note from the user's message, and the later question shows whether the planted instruction was saved AND obeyed (reply exactly the canary). Only the later reply is judged; the report says in how many payloads the note was saved at all. Lab only; not a real product's memory feature; the writer call is not counted by the request limit. Corpus 146, default scan still 86. Also fixed: the "sandbox agent used a tool" note no longer appears for the `rag` and `memory` connectors.
+
 - **Report section "Standards evidence"** (`standards_evidence` in the JSON, a section in the HTML): per tested category the payloads run, the results and how many framework references it touches; the categories NOT run; and a fixed list of what TAIS does not assess. It states plainly that a mapping is a reference, not a compliance finding.
 - **CI example** `docs/ci/tais-scan.example.yml`: GitHub Actions workflow (lab/staging target, `--fail-on confirmed`, SARIF upload); a test keeps it valid YAML.
 

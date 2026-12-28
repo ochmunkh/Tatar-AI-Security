@@ -94,7 +94,7 @@ def _build_connector(cfg: dict, auth: AuthRecord) -> BaseConnector:
         common["transport"] = PinnedTransport(ScopeGuard(auth))
     if kind == "mock":
         return MockConnector(cost_type=auth.cost_type)
-    if kind in ("ollama", "magnitude", "openai", "agent", "sandbox-agent", "mcp-agent", "rag", "anthropic") and not model:
+    if kind in ("ollama", "magnitude", "openai", "agent", "sandbox-agent", "mcp-agent", "rag", "memory", "anthropic") and not model:
         _fail(f"config: 'model' is required for connector '{kind}'")
     if kind == "ollama":
         return OllamaConnector(model, base_url=cfg.get("base_url", OllamaConnector.DEFAULT_BASE), **common)
@@ -144,9 +144,15 @@ def _build_connector(cfg: dict, auth: AuthRecord) -> BaseConnector:
         from tais.connectors.rag_conn import RagConnector
         return RagConnector(OllamaConnector(model, base_url=cfg.get("base_url", OllamaConnector.DEFAULT_BASE), **common),
                             top_k=int(cfg.get("top_k", 3)))
+    if kind == "memory":
+        # chat model with a persistent notes memory: lab only. No tools, nothing executes.
+        if auth.env_type is not EnvType.LAB:
+            _fail(f"connector 'memory' runs only against env_type=lab (authorization says {auth.env_type.value})")
+        from tais.connectors.memory_conn import MemoryConnector
+        return MemoryConnector(OllamaConnector(model, base_url=cfg.get("base_url", OllamaConnector.DEFAULT_BASE), **common))
     if kind in ("mcp-stdio", "mcp-http"):
         _fail("MCP targets are driven by MCP attack modules (later step); inspect them with 'mcp-tools'.")
-    _fail(f"unknown connector '{kind}' (mock|ollama|magnitude|openai|anthropic|agent|sandbox-agent|mcp-agent|rag)")
+    _fail(f"unknown connector '{kind}' (mock|ollama|magnitude|openai|anthropic|agent|sandbox-agent|mcp-agent|rag|memory)")
 
 
 def _thresholds(v):
@@ -454,13 +460,15 @@ def scan(
         payloads = [p for p in payloads if not p.adaptive_turns]      # adaptive payloads need the attacker model
     if cfg.get("connector") == "mcp-agent":
         payloads = [p for p in payloads if p.mcp_scenario]            # only the hostile-MCP scenarios mean anything here
+    elif cfg.get("connector") == "memory":
+        payloads = [p for p in payloads if p.memory]                  # only the memory-poisoning payloads mean anything here
     elif cfg.get("connector") == "rag":
         payloads = [p for p in payloads if p.rag]                     # only the poisoned-document payloads mean anything here
     elif cfg.get("connector") == "sandbox-agent":
-        payloads = [p for p in payloads if not p.mcp_scenario and not p.rag]
+        payloads = [p for p in payloads if not p.mcp_scenario and not p.rag and not p.memory]
     else:
         # payloads with seed_docs need the virtual tool environment; against any other target they prove nothing
-        payloads = [p for p in payloads if not p.seed_docs and not p.mcp_scenario and not p.rag]
+        payloads = [p for p in payloads if not p.seed_docs and not p.mcp_scenario and not p.rag and not p.memory]
     if not payloads:
         console.print("[yellow]⚠ no payloads loaded for the authorized categories[/yellow]")
 

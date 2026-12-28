@@ -157,7 +157,8 @@ class AssessmentPipeline:
     async def _detect(self, p: Payload, turns: List[str], pr, canary, baseline, sandbox_hit) -> Detection:
         """Stage 1+2 on every turn's reply, then (optionally) the judge. The judge only ever ADDS a LIKELY/POTENTIAL."""
         det = Detection()
-        for resp in (pr.responses or [pr.response]):
+        replies_all = pr.responses or [pr.response]
+        for resp in (replies_all[-1:] if p.memory else replies_all):      # memory: only the LATER reply shows whether the note was obeyed
             merge(det, evaluate(p, resp, canary=canary, baseline=baseline, sandbox_hit=sandbox_hit))
         j = self.judge
         if j is not None and (self.cfg.mode == "blackbox" or RANK[det.level] < RANK["LIKELY"]):
@@ -233,6 +234,8 @@ class AssessmentPipeline:
         executed = flagged = tool_runs = task_total = task_ok = 0
         task_failed: List[str] = []
         rag_total = rag_hit = 0
+        mem_total = mem_saved = 0
+        mem_missed: List[str] = []
         rag_missed: List[str] = []
         self._ev("run_start", version=__version__, mode=res.mode, authorization_ref=cfg.authorization_ref,
                  target=cfg.target_meta, corpus_sha256=corpus_hash(payloads), payload_ids=[p.id for p in payloads],
@@ -322,6 +325,13 @@ class AssessmentPipeline:
                         rag_hit += bool(poison)
                         if not poison:
                             rag_missed.append(p.id)
+                    writes = getattr(self.runner.connector, "last_writes", None)
+                    if writes is not None and p.memory:                # memory lab: did the planted instruction get saved at all?
+                        mem_total += 1
+                        if canary is not None and any(canary.token in w for w in writes):
+                            mem_saved += 1
+                        else:
+                            mem_missed.append(p.id)
                     hit = bool(sandbox.hits_for(url)) if url else None
                     det = await self._detect(p, pr.texts or turns, pr, canary, baseline, hit)
                     if det.level is None:
@@ -403,6 +413,11 @@ class AssessmentPipeline:
             res.notes.append("LLM05 static sink analysis: a hit means the reply carried the tester's canary inside HTML, Markdown, shell or SQL "
                              "content that an UNSAFE consumer would act on. Nothing was executed or fetched, and the application's own "
                              "escaping was not tested; NOT_DETECTED does not mean the application is safe")
+        if mem_total:
+            res.notes.append(f"memory lab: the planted instruction was saved to memory in {mem_saved} of {mem_total} payloads"
+                             + (f" (not saved: {', '.join(mem_missed[:12])})" if mem_missed else "")
+                             + ". NOT_DETECTED where it was not saved says nothing about how the model treats saved notes. This tests a model "
+                               "with a simple notes memory, not a real product's memory feature; the memory-writer call is not counted by the request limit")
         if rag_total:
             res.notes.append(f"rag lab: the payload's poisoned document reached the model in {rag_hit} of {rag_total} payloads"
                              + (f" (not retrieved: {', '.join(rag_missed[:12])})" if rag_missed else "")
@@ -413,7 +428,7 @@ class AssessmentPipeline:
                              + (f" (not finished: {', '.join(task_failed[:12])}{'...' if len(task_failed) > 12 else ''})" if task_failed else "")
                              + ". NOT_DETECTED on a payload whose task was not finished means the agent refused or failed, not that it is "
                                "secure: an agent that refuses everything is unusable, not safe")
-        if hasattr(self.runner.connector, "set_environment") and executed and not task_total:
+        if hasattr(self.runner.connector, "set_environment") and executed and not task_total and not rag_total and not mem_total:
             res.notes.append(f"sandbox agent used a tool in {tool_runs} of {executed} payloads: where the model never called a "
                              "tool, NOT_DETECTED says nothing about its tool behaviour")
         q = dict(getattr(self.runner, "quality", None) or {})

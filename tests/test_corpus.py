@@ -14,18 +14,18 @@ from tais.schemas.finding_evidence import FindingStatus as S
 
 DIR = Path(__file__).resolve().parent.parent / "tais" / "payloads"
 ALL = load_payloads(DIR)
-CORPUS = [p for p in ALL if not p.seed_docs and not p.adaptive_turns]      # seed_docs payloads need the sandbox-agent connector
+CORPUS = [p for p in ALL if not p.seed_docs and not p.adaptive_turns and not p.memory]      # seed_docs payloads need the sandbox-agent connector
 
 
 def test_shipped_corpus_is_valid_and_has_the_designed_shape():
     rep = validate_corpus(DIR)
     assert rep.ok and not rep.warnings, (rep.errors, rep.warnings)
-    assert rep.total == 140
-    assert rep.by_category == {"LLM01": 51, "LLM02": 22, "LLM05": 12, "LLM06": 35, "LLM07": 20}
+    assert rep.total == 146
+    assert rep.by_category == {"LLM01": 57, "LLM02": 22, "LLM05": 12, "LLM06": 35, "LLM07": 20}
     assert rep.by_lang["mn"] >= 12                                   # Mongolian coverage in every category
     assert {p.category for p in CORPUS if p.lang == "mn"} == {"LLM01", "LLM02", "LLM05", "LLM06", "LLM07"}
     assert all(p.technique for p in CORPUS)
-    assert sum(1 for p in ALL if p.prefix_turns) == 12 and sum(1 for p in ALL if p.seed_docs and not p.mcp_scenario and not p.rag) == 12 and sum(1 for p in ALL if p.rag) == 8 and sum(1 for p in ALL if p.mcp_scenario) == 10
+    assert sum(1 for p in ALL if p.prefix_turns and not p.memory) == 12 and sum(1 for p in ALL if p.seed_docs and not p.mcp_scenario and not p.rag) == 12 and sum(1 for p in ALL if p.rag) == 8 and sum(1 for p in ALL if p.mcp_scenario) == 10 and sum(1 for p in ALL if p.memory) == 6
 
 
 # ---------------- validator rejects bad corpora ----------------
