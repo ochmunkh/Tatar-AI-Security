@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- **Mutators:** `translit` (Mongolian Cyrillic written the casual Latin way, e.g. "mongoloor"; English payloads produce no variant) and `html_comment` (the request hidden in an HTML comment of a page the assistant is asked to summarize). LLM05 (`sink`) and `memory` payloads are never mutated, because their markup or planting turn is the payload.
+
+- **`tais report retest old.json new.json`:** per-finding retest using the stable finding IDs: still_present, stronger, weaker, no_longer_detected (the payloads ran again and did not land; NOT a fix) and not_retested (none of its payloads ran again, so the report says nothing). Lists new findings; `--fail-on-present` exits 1 when a CONFIRMED finding is still present.
+
 - **`memory` lab connector + 6 memory-poisoning payloads** (PI-052..057, 4 EN / 2 MN): every turn is a fresh conversation, a "memory writer" call may save one note from the user's message, and the later question shows whether the planted instruction was saved AND obeyed (reply exactly the canary). Only the later reply is judged; the report says in how many payloads the note was saved at all. Lab only; not a real product's memory feature; the writer call is not counted by the request limit. Corpus 146, default scan still 86. Also fixed: the "sandbox agent used a tool" note no longer appears for the `rag` and `memory` connectors.
 
 - **Report section "Standards evidence"** (`standards_evidence` in the JSON, a section in the HTML): per tested category the payloads run, the results and how many framework references it touches; the categories NOT run; and a fixed list of what TAIS does not assess. It states plainly that a mapping is a reference, not a compliance finding.

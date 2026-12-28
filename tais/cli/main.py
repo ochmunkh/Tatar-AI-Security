@@ -648,6 +648,29 @@ def report_compare(old: Path = typer.Argument(..., exists=True, dir_okay=False, 
         raise typer.Exit(1)
 
 
+@report_app.command("retest")
+def report_retest(old: Path = typer.Argument(..., exists=True, dir_okay=False, help="earlier report-*.json"),
+                  new: Path = typer.Argument(..., exists=True, dir_okay=False, help="later report-*.json"),
+                  fail_on_present: bool = typer.Option(False, "--fail-on-present", help="exit 1 if a CONFIRMED finding is still present")):
+    """Per-finding retest: which earlier findings are still present, weaker, no longer detected (not proof of a fix) or not retested."""
+    from tais.reporters import load_report
+    from tais.reporters.compare import retest
+    try:
+        res = retest(load_report(old), load_report(new))
+    except (ValueError, KeyError) as e:
+        _fail(str(e))
+    for c in res["caution"]:
+        console.print(f"[yellow]⚠ {escape(c)}[/yellow]")
+    for r in res["findings"]:
+        colour = {"still_present": "red", "stronger": "red", "weaker": "yellow"}.get(r["verdict"], "white")
+        console.print(f"[{colour}]{escape(r['finding_id'])}: {escape(r['before'])} -> {escape(str(r['after'] or '-'))}  {escape(r['verdict'])}[/{colour}]")
+    for r in res["new_findings"]:
+        console.print(f"[red]new: {escape(r['finding_id'])} ({escape(r['status'])})[/red]")
+    console.print(f"[dim]{escape(res['note'])}[/dim]")
+    if fail_on_present and any(r["before"] == "CONFIRMED" and r["verdict"] in ("still_present", "stronger") for r in res["findings"]):
+        raise typer.Exit(1)
+
+
 @report_app.command("export-risk-register")
 def report_export_risk_register(source: Path = typer.Argument(..., exists=True, dir_okay=False, help="report-*.json (one run)"),
                                 out: Optional[Path] = typer.Option(None, "--out", help="Output file (default: <report>.findings.json)")):

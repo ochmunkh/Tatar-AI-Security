@@ -120,6 +120,7 @@ owner-only permissions; transcripts contain raw payloads and may contain sensiti
 python -m tais scan --config c.yaml --category LLM01,LLM07 --fail-on confirmed   # exit 1 if a CONFIRMED finding exists
 python -m tais scan --config c.yaml --dry-run                                      # request count and a lower-bound time, nothing sent
 python -m tais report compare old/report-<id>.json new/report-<id>.json            # regressions; "no longer detected" is not proof of a fix
+python -m tais report retest old/report-<id>.json new/report-<id>.json             # per finding: still present / weaker / no longer detected / not retested
 ```
 
 `--fail-on` is `confirmed` (tester-controlled evidence only), `likely` (adds judge-based findings, needs a human) or `high`
@@ -214,7 +215,7 @@ judge is an opinion that can be wrong or manipulated. Calibrate the judge first 
 Without a judge, black-box finds little (see `KNOWN_GAPS.md`).
 
 **Also in 0.2:** multi-turn payloads (12), an optional `sandbox-agent` connector whose tools run in a *virtual* environment
-(off by default, lab only), opt-in payload mutation (`mutations: [leet, case, zwsp, spaced, frame]`), configurable severity
+(off by default, lab only), opt-in payload mutation (`mutations: [leet, case, zwsp, spaced, frame, homoglyph, rot13, base64, translit, html_comment]`), configurable severity
 thresholds and extra baseline prompts, a signed `allow_prod_like_hosts` switch, `key_file` for transcript encryption.
 
 Also in 0.3: adaptive attacker (`attacker:`), SARIF/DOCX reports, Anthropic connector (mock-tested), `mcp-audit`, optional RFC 3161 timestamp, hash-locked dependencies.
