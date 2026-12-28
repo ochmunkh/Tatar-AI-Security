@@ -93,6 +93,23 @@ def _cohorts(outcomes) -> list:
     return [{"added": v, "payloads_run": by[v]["run"], "flagged": by[v]["flagged"]} for v in sorted(by, key=key)]
 
 
+def _taxonomy(outcomes) -> dict:
+    """The upstream Arcanum technique each executed payload maps to (only unambiguous matches). Empty when none of them maps."""
+    from tais.mappings import load_arcanum
+    pit = load_arcanum()
+    by: Dict[str, Counter] = {}
+    for o in outcomes:
+        tid = pit["payload_techniques"].get(o.get("technique") or "")
+        if tid:
+            c = by.setdefault(tid, Counter())
+            c["run"] += 1
+            c["flagged"] += o["result"] not in ("not_detected", "error")
+    if not by:
+        return {}
+    return {"attribution": pit["source"]["attribution"], "license": pit["source"]["license"],
+            "techniques": [{"id": t, "name": pit["techniques"][t], "payloads_run": by[t]["run"], "flagged": by[t]["flagged"]} for t in sorted(by)]}
+
+
 LAB_CONNECTORS = ("sandbox-agent", "mcp-agent")
 
 
@@ -188,6 +205,7 @@ def build_report(res, cfg, payloads: Sequence[Payload], audit_dir: Optional[Path
         "standards": _standards_block({o.category for o in res.outcomes}),
         "standards_evidence": _standards_evidence(outcomes),
         "cohorts": _cohorts(outcomes),
+        "taxonomy": _taxonomy(outcomes),
         "action_levels": _action_levels(findings),
         "judge_disagreements": list(getattr(res, "judge_disagreements", []) or []),
     }

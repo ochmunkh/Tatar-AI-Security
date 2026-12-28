@@ -42,3 +42,29 @@ def unverified_frameworks() -> list:
 def standards_verified() -> bool:
     """True only when EVERY framework has been checked against its primary source."""
     return not unverified_frameworks()
+
+
+_PIT = Path(__file__).with_name("arcanum_pit.yaml")
+
+
+def load_arcanum() -> dict:
+    """The Arcanum Prompt Injection Taxonomy IDs TAIS refers to, plus TAIS's own mapping (CC BY 4.0: keep `source.attribution`)."""
+    return yaml.safe_load(_PIT.read_text(encoding="utf-8"))
+
+
+def arcanum_coverage(technique_counts: dict) -> dict:
+    """Which of the upstream techniques have payloads. `technique_counts` maps a TAIS technique name to a payload count.
+    A technique counted here is one TAIS has a payload for, not one it has proven the target resists or fails."""
+    pit = load_arcanum()
+    per: dict = {tid: 0 for tid in pit["techniques"]}
+    unmapped: dict = {}
+    for name, n in technique_counts.items():
+        tid = pit["payload_techniques"].get(name)
+        if tid:
+            per[tid] += n
+        else:
+            unmapped[name] = n
+    covered = [t for t, n in per.items() if n]
+    return {"upstream_techniques": len(per), "covered": len(covered),
+            "rows": [{"id": t, "name": pit["techniques"][t], "payloads": per[t]} for t in per],
+            "unmapped_tais_techniques": dict(sorted(unmapped.items())), "attribution": pit["source"]["attribution"]}

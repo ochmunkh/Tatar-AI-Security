@@ -163,6 +163,11 @@ def _render_run(doc: dict) -> str:
         parts.append("<h2>Payload-ын нас (аль хувилбараас хойш)</h2>" + _table(
             ["Хувилбар", "Ажилласан payload", "Илэрсэн"], [[esc(r["added"]), esc(r["payloads_run"]), esc(r["flagged"])] for r in co])
             + "<p class='mut'>Хуучин payload нийтэд удаан нээлттэй тул загвар сургалтын явцад үзсэн байж болно. Бүлгүүдийн зөрүү нь шалгах сэжүүр болохоос finding биш.</p>")
+    tx = doc.get("taxonomy")
+    if tx and tx.get("techniques"):
+        parts.append("<h2>Prompt injection technique (Arcanum taxonomy)</h2>" + _table(
+            ["ID", "Technique", "Ажилласан payload", "Илэрсэн"], [[esc(r["id"]), esc(r["name"]), esc(r["payloads_run"]), esc(r["flagged"])] for r in tx["techniques"]])
+            + f"<p class='mut'>{esc(tx['attribution'])} ({esc(tx['license'])}). Холбоосыг TAIS өөрөө тодорхойлсон, зөвхөн тодорхой тохирох техникийг оруулсан.</p>")
     al = doc.get("action_levels")
     if al:
         parts.append("<h2>Tool-ийн нотолгоо хаана хүрсэн</h2>" + _table(

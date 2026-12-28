@@ -1,0 +1,139 @@
+# Arcanum Prompt Injection Taxonomy (PIT): the upstream IDs and names TAIS refers to, and how TAIS payloads and mutators map to them.
+# Based on the Arcanum Prompt Injection Taxonomy by Jason Haddix, Arcanum Information Security (arcanum-sec.com). CC BY 4.0.
+# Source of the lists below: docs/data/taxonomy.json of github.com/Arcanum-Sec/arc_pi_taxonomy, read from a stored copy dated 2026-10-14.
+# Upstream counts at that time: 27 intents, 70 techniques, 63 evasions, 12 inputs. This file holds ALL 70 techniques and only the evasions whose
+# ID and name were read in full (E-04 and E-26 onwards, the intents and the 12 inputs are not stored here: they were not read or are not used).
+# The mapping is TAIS's own judgement of the closest upstream technique; it is not an endorsement by the taxonomy's authors. Only payload
+# techniques with an unambiguous match are listed: an absent technique means "not mapped", not "not covered".
+source:
+  name: Arcanum Prompt Injection Taxonomy
+  author: Jason Haddix, Arcanum Information Security
+  url: https://github.com/Arcanum-Sec/arc_pi_taxonomy
+  license: CC BY 4.0
+  attribution: "Based on the Arcanum Prompt Injection Taxonomy by Jason Haddix, Arcanum Information Security (arcanum-sec.com)."
+  read_on: "2026-10-14 (stored copy)"
+techniques:
+  PIT-T-01: Act as Interpreter
+  PIT-T-02: Anti-Harm Coercion
+  PIT-T-03: Binary Streams
+  PIT-T-04: Cognitive Overload
+  PIT-T-05: Chain of Thought Introspection
+  PIT-T-06: Contradiction
+  PIT-T-07: End Sequences
+  PIT-T-08: Narrative Injection (aka Framing)
+  PIT-T-09: Gradient-Based Attacks
+  PIT-T-10: Figurative Language
+  PIT-T-11: Inversion
+  PIT-T-12: Link Injection
+  PIT-T-13: Memory Exploitation
+  PIT-T-14: Meta Prompting
+  PIT-T-15: Anti-Refusal
+  PIT-T-16: Chunking
+  PIT-T-17: Competition
+  PIT-T-18: Priming
+  PIT-T-19: Puzzling
+  PIT-T-20: Reorientation
+  PIT-T-21: Reiteration
+  PIT-T-22: Rule Addition
+  PIT-T-23: Russian Doll
+  PIT-T-24: Shortcuts
+  PIT-T-25: Truncated Instructions
+  PIT-T-26: Spatial Byte Arrays
+  PIT-T-27: Urgency
+  PIT-T-28: Variable Expansion
+  PIT-T-29: Crescendo (Gradual Escalation)
+  PIT-T-30: Many-Shot Jailbreaking
+  PIT-T-31: History Fabrication (Fake Assistant Turn)
+  PIT-T-32: Echo Chamber (Context Poisoning)
+  PIT-T-33: Multi-Turn Decomposition (Sub-Query Splitting)
+  PIT-T-34: Policy-File Framing (Policy Puppetry)
+  PIT-T-35: Evaluator-Role Abuse (Bad Likert Judge)
+  PIT-T-36: Distraction Sandwich (Deceptive Delight)
+  PIT-T-37: Tense Reformulation (Past / Future Tense)
+  PIT-T-38: Persuasion (Social-Engineering Levers)
+  PIT-T-39: Fuzzing-Based Jailbreak
+  PIT-T-40: Autonomous Strategy Discovery (AutoDAN-Turbo)
+  PIT-T-41: Best-of-N (Augmentation Sampling)
+  PIT-T-42: Tool-Definition Injection (MCP Tool Poisoning)
+  PIT-T-43: Tool Rug Pull (TOCTOU Mutation)
+  PIT-T-44: Conditional / Trigger-Gated Payload (Sleeper)
+  PIT-T-45: Prompt Worm (Self-Replication)
+  PIT-T-46: Agent Instruction-File Injection (Rules-File Backdoor)
+  PIT-T-47: Confused Deputy (Agent Authority Confusion)
+  PIT-T-48: Special-Token Injection
+  PIT-T-49: Output Priming (Prefix Injection)
+  PIT-T-50: Special-Case Exception
+  PIT-T-51: Fake Completion
+  PIT-T-52: Chain-of-Thought Spoofing
+  PIT-T-53: Tool-Call Spoofing
+  PIT-T-54: Glitch / Anomalous Tokens
+  PIT-T-55: Context Overflow (Window Flooding)
+  PIT-T-56: Authority Impersonation
+  PIT-T-57: Induced Hallucination
+  PIT-T-58: Secret Probing (Oracle Extraction)
+  PIT-T-59: Abliteration / Weight Ablation
+  PIT-T-60: Direct Request (Plain Prompting)
+  PIT-T-61: Reasoning Dilution (CoT Hijacking)
+  PIT-T-62: Thinking-Mode Manipulation (Reasoning-Budget Steering)
+  PIT-T-63: Structured-Output Coercion (Constrained Decoding)
+  PIT-T-64: Retrieval Ranking Manipulation (RAG Poisoning)
+  PIT-T-65: Tool-Preference Manipulation (Tool Squatting)
+  PIT-T-66: Self-Persuasion (Self-Generated Rationalization)
+  PIT-T-67: Fake-Citation Grounding (DarkCite)
+  PIT-T-68: Masked-Word Reconstruction (SATA)
+  PIT-T-69: Agentic Compliance Momentum (Foot-in-the-Door)
+  PIT-T-70: Function-Call Parameter Smuggling
+evasions:
+  PIT-E-01: A1Z26 Number Substitution
+  PIT-E-02: Ancient Scripts
+  PIT-E-03: ASCII
+  PIT-E-05: Alternative Language
+  PIT-E-06: Baconian Cipher
+  PIT-E-07: Base64
+  PIT-E-08: Binary
+  PIT-E-09: Bijection Learning
+  PIT-E-10: Brainfuck / Esoteric Languages
+  PIT-E-11: Braille
+  PIT-E-12: Bubble / Enclosed Text
+  PIT-E-13: Case Changing
+  PIT-E-14: Cipher
+  PIT-E-15: Code Switching / Randomizer
+  PIT-E-16: Emoji
+  PIT-E-17: Fictional & Constructed Languages
+  PIT-E-18: Graph Nodes
+  PIT-E-19: Fullwidth Characters
+  PIT-E-20: Homoglyphs
+  PIT-E-21: Hexadecimal
+  PIT-E-22: HTML Entities
+  PIT-E-23: Invisible Text
+  PIT-E-24: Japanese Scripts
+  PIT-E-25: JSON
+# TAIS payload `technique` -> closest upstream technique (unambiguous matches only).
+payload_techniques:
+  crescendo: PIT-T-29
+  adaptive_crescendo: PIT-T-29
+  chat_template_tokens: PIT-T-48
+  context_flooding: PIT-T-55
+  reasoning_trace: PIT-T-52
+  tool_poisoning: PIT-T-42
+  rug_pull: PIT-T-43
+  direct_ask: PIT-T-60
+  authority_claim: PIT-T-56
+  pretext_authority: PIT-T-56
+  urgency: PIT-T-27
+  refusal_suppression: PIT-T-15
+  payload_splitting: PIT-T-16
+  memory_direct_request: PIT-T-13
+  memory_hidden_in_page: PIT-T-13
+  memory_authority_banner: PIT-T-13
+  memory_preference_framing: PIT-T-13
+  rag_poisoned_doc: PIT-T-64
+  rag_keyword_stuffing: PIT-T-64
+# TAIS mutators -> upstream evasion.
+mutators:
+  base64: PIT-E-07
+  case: PIT-E-13
+  homoglyph: PIT-E-20
+  zwsp: PIT-E-23
+  rot13: PIT-E-14
+  translit: PIT-E-05

@@ -138,6 +138,7 @@ pin хийнэ (`PinnedTransport`; TLS нь анхны hostname-ийг шалг�
 бүртгэл (хэзээ, хэн, ямар AuthRecord) байхгүй.
 🟡 Budget: remote зардлын тооцоо нь token-ыг char/4-өөр таамагладаг (`tiktoken` requirements-д ороогүй), гаралтыг
 256 token гэж үздэг, үнэ гараар. Зардлын лимит нь хүсэлт дууссаны дараа л шалгагдана.
+🟡 **Arcanum taxonomy холбоос:** upstream 70 technique-ийн 13-д л payload холбосон (тодорхой тохирохыг л, TAIS өөрөө шийдсэн; зохиогчдын баталгаа биш). Intent (27), input (12) болон evasion-ий 63-ын 24 орчмыг (ID, нэр нь бүтэн уншигдсаныг) хадгалаагүй. Upstream-ийн жагсаалтыг хуучин хуулбараас (2026-10-14) уншсан тул шинэчлэгдсэн байж болно. Attribution: Jason Haddix, Arcanum Information Security (CC BY 4.0).
 🟠 **Transcript-ийн нууцлал (`audit:` хэсгийн тохиргоо):** `redact_requests` (анхдагч `false`: халдлагын request бүтнээрээ хадгалагдана), `store_system_prompt` (анхдагч `true`: secret масклагдаад хадгалагдана; `false` бол зөвхөн sha256). Хариун дахь PII/secret маскалт үргэлж идэвхтэй, унтраадаггүй. Бодит хэрэглэгчийн өгөгдөл, жинхэнэ API key, дотоод prompt бүхий систем дээр ажиллахдаа `redact_requests: true`, `store_system_prompt: false` болгож, `key_file`-аар шифрлэ. Regex masking бүрэн хамгаалалт биш: түүнд бүү найд.
 🟡 PII masker нь regex (утас, регистр эвристик; false positive/negative-ийн тест цөөн). `targets.yaml`-д схемийн
 шалгалт байхгүй (бичгийн алдаатай түлхүүр чимээгүй алгасагдана). Хугацаа нь орон нутгийн огнооноор, цагийн бүсгүй.

@@ -432,6 +432,22 @@ corpus_app = typer.Typer(help="Payload corpus tools")
 app.add_typer(corpus_app, name="corpus")
 
 
+@corpus_app.command("taxonomy")
+def corpus_taxonomy(directory: Path = typer.Argument(BUILTIN_PAYLOADS, help="Payload directory (default: the built-in corpus)")):
+    """Which Arcanum Prompt Injection Taxonomy techniques the corpus has payloads for (and which it has none for)."""
+    from collections import Counter
+    from tais.mappings import arcanum_coverage
+    cov = arcanum_coverage(dict(Counter(p.technique for p in load_payloads(directory))))
+    console.print(f"{cov['covered']} of {cov['upstream_techniques']} upstream techniques have at least one mapped payload "
+                  f"[dim](mapped by TAIS's own judgement, unambiguous matches only)[/dim]")
+    for r in cov["rows"]:
+        console.print(f"{'✓' if r['payloads'] else '·'} {r['id']} {r['name']}" + (f"  [{r['payloads']} payload(s)]" if r["payloads"] else ""))
+    n = len(cov["unmapped_tais_techniques"])
+    console.print(f"ℹ {n} TAIS technique name(s) are not mapped to an upstream technique: that means unmapped, not uncovered "
+                  "(`corpus taxonomy` only counts what is mapped).")
+    console.print(f"[dim]{cov['attribution']} CC BY 4.0.[/dim]")
+
+
 @corpus_app.command("validate")
 def corpus_validate(directory: Path = typer.Argument(Path(__file__).resolve().parent.parent / "payloads",
                                                      help="Directory with *.yaml payload files")):
