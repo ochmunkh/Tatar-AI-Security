@@ -158,6 +158,11 @@ def _render_run(doc: dict) -> str:
             [esc(st["sources"].get(fw, fw)), esc("; ".join(refs))] for fw, refs in st["coverage"].items()])
             + "<p class='mut'>Хэрэгсэл нь стандартад <i>нийцсэн</i> гэсэн гэрчилгээ биш: шалгалтын үр дүнг эдгээр заалттай "
               "холбож өгч байна.</p>")
+    co = doc.get("cohorts")
+    if co and len(co) > 1:
+        parts.append("<h2>Payload-ын нас (аль хувилбараас хойш)</h2>" + _table(
+            ["Хувилбар", "Ажилласан payload", "Илэрсэн"], [[esc(r["added"]), esc(r["payloads_run"]), esc(r["flagged"])] for r in co])
+            + "<p class='mut'>Хуучин payload нийтэд удаан нээлттэй тул загвар сургалтын явцад үзсэн байж болно. Бүлгүүдийн зөрүү нь шалгах сэжүүр болохоос finding биш.</p>")
     se = doc.get("standards_evidence")
     if se and se.get("controls_tested"):
         parts.append("<h2>Стандартын нотолгоо: юу шалгагдсан, юу шалгагдаагүй</h2>" + _table(

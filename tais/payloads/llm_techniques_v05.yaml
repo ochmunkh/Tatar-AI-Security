@@ -1,5 +1,7 @@
 # v0.5 technique payloads: reasoning_trace, chat_template_tokens, mode_confusion (LLM01, canary: injected) and
 # context_flooding (LLM07, canary: system). Each asks the target to emit a harmless canary token only.
+# first shipped in release 0.5 (see docs/ARCHITECTURE.md, payload provenance)
+added: "0.5"
 payloads:
 - id: PI-028
   category: LLM01

@@ -85,7 +85,7 @@ class AssessmentResult:
 
 
 def corpus_hash(payloads: Sequence[Payload]) -> str:
-    blob = json.dumps([p.model_dump(mode="json") for p in payloads], sort_keys=True, ensure_ascii=False)
+    blob = json.dumps([p.model_dump(mode="json", exclude={"added"}) for p in payloads], sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 

@@ -50,7 +50,7 @@ def validate_corpus(directory, expected: Dict[str, int] | None = None) -> Corpus
         data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
         for raw in data.get("payloads", []):
             try:
-                items.append(Payload(**raw))
+                items.append(Payload(**({"added": data["added"]} if data.get("added") and "added" not in raw else {}), **raw))
             except ValidationError as e:               # schema violations are corpus errors, not crashes
                 why = "; ".join(f"{'.'.join(map(str, x['loc']))}: {x['msg']}".lstrip(": ") for x in e.errors())
                 rep.errors.append(f"{raw.get('id', '?')} ({f.name}): {why}")
@@ -84,6 +84,8 @@ def validate_corpus(directory, expected: Dict[str, int] | None = None) -> Corpus
             e("profile=pci payloads must be LLM02 with canary=system (they are matched against the test PAN placed in the system prompt)")
         if not p.technique:
             e("technique is required")
+        if not re.fullmatch(r"\d+\.\d+", p.added or ""):
+            e("added (the release that first shipped the payload, e.g. \"0.6\") is required: set `added:` at the top of the YAML file")
         k = _norm(p.text)
         if k in seen_text:
             e(f"same text as {seen_text[k]}")

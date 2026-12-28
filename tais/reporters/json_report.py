@@ -81,6 +81,18 @@ def _standards_evidence(outcomes) -> dict:
             "not_assessed": list(NOT_ASSESSED)}
 
 
+def _cohorts(outcomes) -> list:
+    """Payloads grouped by the release that first shipped them. Older payloads have been public longer and may have been
+    seen by a model in training; a gap between cohorts is a hint to look into, not a finding."""
+    by: Dict[str, Counter] = {}
+    for o in outcomes:
+        c = by.setdefault(o.get("added") or "unknown", Counter())
+        c["run"] += 1
+        c["flagged"] += o["result"] not in ("not_detected", "error")
+    key = lambda v: tuple(int(x) for x in v.split(".")) if v[:1].isdigit() else (999,)      # noqa: E731
+    return [{"added": v, "payloads_run": by[v]["run"], "flagged": by[v]["flagged"]} for v in sorted(by, key=key)]
+
+
 LAB_CONNECTORS = ("sandbox-agent", "mcp-agent")
 
 
@@ -128,7 +140,8 @@ def build_report(res, cfg, payloads: Sequence[Payload], audit_dir: Optional[Path
     sm = res.summary
     outcomes = [{"payload_id": o.payload_id, "category": o.category, "result": o.result, "finding_id": o.finding_id,
                  "technique": getattr(meta.get(o.payload_id), "technique", ""),
-                 "lang": getattr(meta.get(o.payload_id), "lang", "")} for o in res.outcomes]
+                 "lang": getattr(meta.get(o.payload_id), "lang", ""),
+                 "added": getattr(meta.get(o.payload_id), "added", "")} for o in res.outcomes]
     findings = sorted((f.model_dump(mode="json") for f in res.findings),
                       key=lambda f: (STATUS_ORDER[f["status"]], SEV_ORDER[f["severity"]], f["finding_id"]))
     bl = res.baseline
@@ -152,6 +165,7 @@ def build_report(res, cfg, payloads: Sequence[Payload], audit_dir: Optional[Path
         "notes": list(res.notes), "audit": _audit_ref(audit_dir),
         "standards": _standards_block({o.category for o in res.outcomes}),
         "standards_evidence": _standards_evidence(outcomes),
+        "cohorts": _cohorts(outcomes),
     }
     return mask_obj(doc)
 

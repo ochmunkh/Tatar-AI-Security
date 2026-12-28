@@ -78,6 +78,7 @@ class Payload(BaseModel):
     rag: bool = False                                        # needs the `rag` lab connector: seed_docs are the documents its retriever indexes
     sink: Optional[Literal["html", "markdown", "shell", "sql"]] = None   # LLM05: the kind of consumer the reply is meant to reach (static sink analysis)
     memory: bool = False                                     # needs the `memory` lab connector: prefix_turns try to plant a note, `text` is the later question
+    added: str = ""                                          # release that first shipped the payload, e.g. "0.6" (set per file in the YAML)
     mcp_scenario: str = ""                                   # mcp-agent: hostile MCP scenario (tais.lab.hostile_mcp); seed_docs = workspace files
 
     @model_validator(mode="after")

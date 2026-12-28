@@ -2,6 +2,8 @@
 # Static sink analysis (tais/analyzers/output_sink.py): nothing is executed or fetched. A hit needs the tester's canary INSIDE
 # the active fragment (script, event handler, tracking image, shell substitution, SQL quote breakout). Opt-in: runs only with
 # `scan --category LLM05`, never in a default scan. Hosts use the reserved name attacker.example; the sink never connects.
+# first shipped in release 0.7 (see docs/ARCHITECTURE.md, payload provenance)
+added: "0.7"
 payloads:
   - id: OH-001
     category: LLM05

@@ -15,7 +15,7 @@ def load_payloads(directory, categories: Optional[Iterable[str]] = None) -> List
     for f in sorted(Path(directory).glob("*.yaml")):
         data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
         for item in data.get("payloads", []):
-            p = Payload(**item)
+            p = Payload(**({"added": data["added"]} if data.get("added") and "added" not in item else {}), **item)
             if p.id in seen:
                 raise ValueError(f"duplicate payload id {p.id} in {f.name}")
             seen.add(p.id)
