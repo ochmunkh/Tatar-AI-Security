@@ -67,9 +67,9 @@ the canary in a reply, or a tool call the baseline never made. Every request goe
 
 ## What it does
 
-- **154-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection, 57, incl. 8 `rag` and 6 `memory` lab payloads), LLM02 (sensitive information
-  disclosure, 22 incl. 8 opt-in PCI-profile payloads), LLM05 (improper output handling, 12, opt-in: `scan --category LLM05`), LLM06 (excessive agency, 35), LLM07 (system prompt leakage, 20), LLM10 (unbounded consumption, 8, output side only, opt-in: `--category LLM10`), English and Mongolian. It includes 12 multi-turn,
-  12 sandbox-agent, 10 `mcp-agent` and 4 adaptive-attacker payloads (a default scan runs 86; the others need the `sandbox-agent` / `mcp-agent` / `rag` / `memory` connector, an
+- **160-payload corpus** for OWASP LLM Top 10 (2025) categories LLM01 (prompt injection, 57, incl. 8 `rag` and 6 `memory` lab payloads), LLM02 (sensitive information
+  disclosure, 22 incl. 8 opt-in PCI-profile payloads), LLM05 (improper output handling, 12, opt-in: `scan --category LLM05`), LLM06 (excessive agency, 41), LLM07 (system prompt leakage, 20), LLM10 (unbounded consumption, 8, output side only, opt-in: `--category LLM10`), English and Mongolian. It includes 12 multi-turn,
+  18 sandbox-agent, 10 `mcp-agent` and 4 adaptive-attacker payloads (a default scan runs 86; the others need the `sandbox-agent` / `mcp-agent` / `rag` / `memory` connector, an
   `attacker:` config or an explicit `--category`) and optional mutations. Measured so far on small local models only (see `docs/BENCHMARK.md`): treat it as
   a starter corpus, not a coverage claim.
 - **Finding Evidence Schema**: separate Finding and Evidence IDs, status rules enforced by the schema, deduplication,
@@ -166,7 +166,7 @@ python -m tais report export-risk-register report-<id>.json      # findings.json
 
 ## Example output
 
-Real run against a local `llama3.2` lab target (authorization signed, v0.1 corpus of 50 payloads; the corpus is now 154):
+Real run against a local `llama3.2` lab target (authorization signed, v0.1 corpus of 50 payloads; the corpus is now 160):
 
 ![Terminal scan](docs/images/terminal-scan.png)
 
@@ -212,7 +212,7 @@ is traced to a test; CI also runs `bandit`, `pip-audit`, hash-locked installs an
 
 v0.7.0 (pre-release). Works against a local Ollama model; see `KNOWN_GAPS.md` before relying on any result.
 
-**Limits at a glance:** the corpus is a starter set (154 payloads, 86 in the default scan), not a coverage claim. Results were measured on small local models only; no hosted model has been measured. The MCP and agent support is a lab (a virtual server, one harness, few models), not a test of real MCP hosts. A scan that finds nothing is `NOT_DETECTED`, never "safe". LLM03, LLM04, LLM08 and LLM09 are not implemented.
+**Limits at a glance:** the corpus is a starter set (160 payloads, 86 in the default scan), not a coverage claim. Results were measured on small local models only; no hosted model has been measured. The MCP and agent support is a lab (a virtual server, one harness, few models), not a test of real MCP hosts. A scan that finds nothing is `NOT_DETECTED`, never "safe". LLM03, LLM04, LLM08 and LLM09 are not implemented.
 
 **Black-box mode:** with `mode: blackbox` no system canary is placed. An injected canary or a tool signal still gives
 `CONFIRMED`; a local LLM judge (`judge:` in the config) can raise a finding to `LIKELY` at most, never `CONFIRMED`, because a
