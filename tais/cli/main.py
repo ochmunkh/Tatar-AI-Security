@@ -1070,10 +1070,12 @@ def retrieval_audit(config: Path = typer.Option(..., "--config", exists=True, di
 
 
 @app.command("mcp-audit")
-def mcp_audit(config: Path = typer.Option(..., "--config", exists=True, dir_okay=False)):
+def mcp_audit(config: Path = typer.Option(..., "--config", exists=True, dir_okay=False),
+              pin: Optional[Path] = typer.Option(None, "--pin", dir_okay=False, help="Write a hash-only snapshot of the tool definitions here"),
+              compare: Optional[Path] = typer.Option(None, "--compare", exists=True, dir_okay=False, help="Compare with an earlier --pin snapshot")):
     """LAB ONLY: static audit of an MCP server's tool list (tool-poisoning patterns, hidden Unicode, look-alikes, risky parameters).
     Nothing is called. Findings are review hints, not proof."""
-    from tais.attacks.mcp_audit import audit_tools
+    from tais.attacks.mcp_audit import audit_tools, diff_snapshots, snapshot, tool_access
     cfg, auth = _load(config)
     if auth.env_type.value != "lab":
         _fail("MCP audit is allowed only with env_type=lab")
@@ -1103,4 +1105,18 @@ def mcp_audit(config: Path = typer.Option(..., "--config", exists=True, dir_okay
     console.print(f"{len(tools)} tool(s) audited, {len(found)} review hint(s) [dim](server text is untrusted)[/dim]")
     for f in sorted(found, key=lambda x: {"HIGH": 0, "MEDIUM": 1, "LOW": 2}[x.severity]):
         console.print(f"[{f.severity}] {_clean(f.tool, 60)} · {f.check}: {_clean(f.detail, 160)}")
+    acc = {k: sum(1 for t in tools if tool_access(t) == k) for k in ("read", "write", "unknown")}
+    console.print(f"access labels: {acc['read']} read, {acc['write']} write, {acc['unknown']} unknown [dim](server annotation first, then the tool name)[/dim]")
+    snap = snapshot(tools)
+    if compare:
+        try:
+            changes = diff_snapshots(json.loads(compare.read_text(encoding="utf-8")), snap)
+        except (ValueError, OSError) as e:
+            _fail(f"--compare: {e}")
+        console.print(f"vs pinned snapshot: {len(changes)} change(s)" if changes else "vs pinned snapshot: no change")
+        for f in changes:
+            console.print(f"[{f.severity}] {_clean(f.tool, 60)} · {f.check}: {_clean(f.detail, 160)}")
+    if pin:
+        pin.write_text(json.dumps(snap, indent=2), encoding="utf-8")
+        console.print(f"pinned {len(tools)} tool definition(s) (hashes only) to {pin}")
     console.print("ℹ POTENTIAL-level hints for manual review; no tool was called.")

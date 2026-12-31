@@ -135,6 +135,8 @@ Reports carry warnings that must travel with the numbers: a LAB banner for lab t
 
 **Lethal trifecta hint:** `mcp-audit` also raises one `lethal_trifecta` hint when the tool set as a whole offers private data, untrusted input and a way out (a free URL parameter, send/post/upload tools). It is a keyword heuristic on names, descriptions and parameter names: a review hint, never proof that an attack works, and it can miss a tool with an unhelpful name.
 
+**Tool pinning:** `tais mcp-audit --pin snapshot.json` stores a hash-only snapshot (no server text) of every tool's description and input schema; a later `--compare snapshot.json` lists tools added, removed or changed, and a changed description of a known tool is flagged HIGH as the rug-pull pattern. The audit also prints read/write labels (the server's own `readOnlyHint` annotation first, then the tool name). A hash difference shows that something changed, not what is malicious.
+
 **`mcp-audit` vs `mcp-agent`:** `mcp-audit` reads a real MCP server's tool list and flags suspicious descriptions statically (`POTENTIAL`
 only, calls nothing). `mcp-agent` runs a tool-calling agent against a hostile *virtual* server and can `CONFIRM` from the server's
 own log (lab only, `allow_execution`). Static review finds candidates; the agent run shows whether an agent actually falls for them.

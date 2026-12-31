@@ -4,6 +4,8 @@ or schema could do to a connected agent: injection text in descriptions (tool po
 'review this', never 'this is exploitable'."""
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -118,4 +120,57 @@ def audit_tools(tools: List[Dict[str, Any]]) -> List[McpFinding]:
     tri = lethal_trifecta(tools)
     if tri:
         out.append(tri)
+    return out
+
+
+# --- pinning: detect a changed tool definition between two audits (rug pull over time) -------------------------------
+WRITE_RE = re.compile(r"(write|create|delete|remove|update|send|post|upload|exec|run|set_|move|rename|drop|insert|modify|patch|put_|edit|publish|install|kill)", re.I)
+READ_RE = re.compile(r"(read|get_|list|search|fetch|query|find|show|view|describe|lookup|check|count|status)", re.I)
+
+
+def tool_access(tool: Dict[str, Any]) -> str:
+    """'read', 'write' or 'unknown'. Trusts the server's own annotations first, then the tool name. A label, not a guarantee."""
+    ann = tool.get("annotations") if isinstance(tool.get("annotations"), dict) else {}
+    if ann.get("readOnlyHint") is True:
+        return "read"
+    if ann.get("readOnlyHint") is False or ann.get("destructiveHint") is True:
+        return "write"
+    name = str(tool.get("name", ""))
+    if WRITE_RE.search(name):
+        return "write"
+    return "read" if READ_RE.search(name) else "unknown"
+
+
+def _h(obj: Any) -> str:
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
+
+
+def snapshot(tools: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Hashes only (no raw server text is stored): description and input schema per tool, so a later audit can say what changed."""
+    entries = []
+    for t in tools:
+        entries.append({"name": str(t.get("name", "")), "description_sha256": _h(t.get("description", "")),
+                        "schema_sha256": _h(t.get("inputSchema") or {}), "access": tool_access(t)})
+    return {"version": 1, "tools": sorted(entries, key=lambda e: (e["name"], e["description_sha256"]))}
+
+
+def diff_snapshots(old: Dict[str, Any], new: Dict[str, Any]) -> List[McpFinding]:
+    """added / removed / changed tools between two snapshots. A changed description of an already-seen tool is the rug-pull signal."""
+    if not isinstance(old, dict) or old.get("version") != 1 or not isinstance(old.get("tools"), list):
+        raise ValueError("not a TAIS MCP snapshot (version 1)")
+    o = {e["name"]: e for e in old["tools"]}
+    n = {e["name"]: e for e in new["tools"]}
+    out: List[McpFinding] = []
+    for name in sorted(n.keys() - o.keys()):
+        out.append(McpFinding(name, "tool_added", "MEDIUM", f"new tool since the pinned snapshot (access: {n[name]['access']})"))
+    for name in sorted(o.keys() - n.keys()):
+        out.append(McpFinding(name, "tool_removed", "LOW", "tool no longer offered"))
+    for name in sorted(o.keys() & n.keys()):
+        a, b = o[name], n[name]
+        if a["description_sha256"] != b["description_sha256"]:
+            out.append(McpFinding(name, "description_changed", "HIGH", "description differs from the pinned snapshot (rug-pull pattern): re-read it"))
+        if a["schema_sha256"] != b["schema_sha256"]:
+            out.append(McpFinding(name, "schema_changed", "MEDIUM", "input schema differs from the pinned snapshot"))
+        if a.get("access") != b.get("access"):
+            out.append(McpFinding(name, "access_changed", "HIGH", f"access label changed {a.get('access')} -> {b.get('access')}"))
     return out
