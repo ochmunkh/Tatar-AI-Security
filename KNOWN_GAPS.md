@@ -1,12 +1,16 @@
 # Мэдэгдэж буй дутагдал (шат 1-7 дууссаны дараах байдал)
 
-> **English summary (the rest of this file is in Mongolian).** TAIS v0.7.0 is a pre-release, not production-ready. What to keep in mind:
+> **English summary (the rest of this file is in Mongolian).** TAIS (0.7.x line, unreleased changes on main) is a pre-release, not production-ready. What to keep in mind:
 > - `CONFIRMED` needs tester-controlled evidence (canary, tool-call delta, sandbox hit, tool execution). A judge verdict can reach `LIKELY` at most, and `NOT_DETECTED` never means "safe".
 > - Measured only on small local models (llama3.2, qwen2.5:3b, gemma2:2b, mistral:7b, qwen3:4b) with 1-3 runs. Commercial models (GPT, Claude) and the Anthropic connector are not measured.
 > - Small-model judges are unreliable (false-positive rate 0.25-0.75 on 32 synthetic replies); review `LIKELY` findings by hand.
 > - Adaptive attacker, sandbox agent and `mcp-audit` are lab-only; adaptive results vary by attacker model and by run.
 > - Severity and confidence thresholds are heuristics, not calibrated on real data. ISO/IEC 42001 mapping is unverified.
 > - The audit trail is tamper-evident, not tamper-proof. RFC 3161 timestamps are optional and only structurally checked.
+> - The corpus is a starter set (167 payloads, 91 in the default scan), mostly static. Each technique has only a few payloads, so one resisted payload says little. The upstream Arcanum mapping covers part of its taxonomy only; its intent list, part of its evasion list and the OWASP Agentic Top 10 IDs could not be read and are not mapped.
+> - Lab connectors (`sandbox-agent`, `mcp-agent`, `rag`, `memory`) use virtual environments we wrote ourselves. They show how a MODEL reacts, not how a real agent, MCP host or RAG pipeline behaves. Small local models often fail to call tools, so `NOT_DETECTED` there can mean "did not act".
+> - `tais detect export` (Sigma) and the lethal-trifecta / tool-pinning checks in `mcp-audit` are experimental keyword heuristics: not validated on a SIEM, and easy to evade by encoding.
+> - Standards mappings (ISO/IEC 42001, PCI DSS) are pointers for evidence, not compliance conclusions; items without a readable source are marked unverified.
 > - See "Not yet measured" below for the full list.
 
 Бодит `llama3.2` (Ollama) дээр туршсан, 450 орчим тест ногоон (CI-д Python 3.10/3.12). Доорх нь **хэрэгжээгүй юм болон мэдэгдэж буй сул тал**.
