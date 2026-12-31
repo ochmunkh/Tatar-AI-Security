@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **`tais detect export` (experimental):** 8 Sigma rules for LLM gateway logs, each grounded in strings the corpus or mutators really send (checked by a test), stable rule IDs, remappable field names, zero-width characters written as `\uXXXX` escapes. Not validated with sigma-cli or a SIEM. `tais/detect/sigma.py`, tests in `tests/test_detect_sigma.py`.
 - **Scan identification:** a fixed `TAIS/<version>` User-Agent on every HTTP request (OpenAI-compatible, Anthropic, MCP HTTP, `server-audit`, `retrieval-audit`) instead of the HTTP library's default; opt-in `identify: true` adds `X-TAIS-Authorization: <target_id>` (never to the Anthropic connector). `tais/core/identity.py`, tests in `tests/test_identity.py`. A target that filters by User-Agent may now treat TAIS differently from before.
 - **MCP tool pinning:** `mcp-audit --pin` / `--compare` (hash-only snapshots; tool added/removed, description/schema/access changed) to catch a rug pull over time, plus read/write labels per tool. Tests in `tests/test_mcp_pinning.py`.
 - **`mcp-audit` lethal trifecta hint:** one review hint (HIGH as a hint, not a verdict) when the listed tools together cover private data, untrusted input and an outward channel; names the tools behind each leg and says when one tool covers all three. Keyword heuristic, static, no model; tests in `tests/test_mcp_trifecta.py`.

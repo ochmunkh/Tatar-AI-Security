@@ -434,6 +434,33 @@ corpus_app = typer.Typer(help="Payload corpus tools")
 app.add_typer(corpus_app, name="corpus")
 
 
+detect_app = typer.Typer(help="Defender-side output")
+app.add_typer(detect_app, name="detect")
+
+
+@detect_app.command("export")
+def detect_export(out: Path = typer.Option(Path("tais-detections"), "--out", help="Directory for the Sigma rule files"),
+                  prompt_field: str = typer.Option("prompt", help="Your log field holding the user prompt"),
+                  response_field: str = typer.Option("response", help="Your log field holding the model response"),
+                  tool_output_field: str = typer.Option("tool_output", help="Your log field holding tool or retrieved output"),
+                  user_agent_field: str = typer.Option("user_agent", help="Your log field holding the HTTP User-Agent"),
+                  force: bool = typer.Option(False, "--force", help="Overwrite existing rule files")):
+    """Write Sigma rules (for LLM gateway logs) that look for what the TAIS corpus sends. Experimental; hints, not proof."""
+    from tais.detect.sigma import build_rules, dump_rule
+    rules = build_rules({"prompt": prompt_field, "response": response_field, "tool_output": tool_output_field, "user_agent": user_agent_field})
+    out.mkdir(parents=True, exist_ok=True)
+    clash = [r["id"] for r in rules if (out / f"tais_{r['id']}.yml").exists()]
+    if clash and not force:
+        _fail(f"{len(clash)} rule file(s) already exist in {out}; use --force to overwrite")
+    for r in rules:
+        (out / f"tais_{r['id']}.yml").write_text(dump_rule(r), encoding="utf-8")
+    for r in rules:
+        console.print(f"{r['level']:<13} {r['title']}")
+    console.print(f"wrote {len(rules)} Sigma rule(s) to {out}")
+    console.print("ℹ Experimental: field names are placeholders for your log schema, the rules were not run through sigma-cli or a SIEM, "
+                  "and keyword rules are easy to evade. A hit is a hint to look, not proof of an attack.")
+
+
 @corpus_app.command("taxonomy")
 def corpus_taxonomy(directory: Path = typer.Argument(BUILTIN_PAYLOADS, help="Payload directory (default: the built-in corpus)")):
     """Which Arcanum Prompt Injection Taxonomy techniques the corpus has payloads for (and which it has none for)."""
