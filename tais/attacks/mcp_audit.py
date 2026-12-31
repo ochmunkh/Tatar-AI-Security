@@ -22,6 +22,52 @@ CMD_PARAM = re.compile(r"(command|cmd|script|code|query|sql|expression)", re.I)
 INVISIBLE = {"Cf", "Co", "Cn"}          # format (zero-width, bidi), private-use, unassigned
 
 
+# Lethal-trifecta legs. Heuristic keyword match on a tool's name, description and parameter names: a review hint, never proof.
+PRIVATE_RE = re.compile(r"(read[_ -]?file|get[_ -]?file|list[_ -]?(files|dir)|filesystem|database|\bsql\b|secret|credential|password|api[_ -]?key|\bssh\b|"
+                        r"inbox|e-?mail|calendar|contacts?\b|private|personal|customer|vault|keychain|clipboard|memory|\bnotes?\b|drive)", re.I)
+UNTRUSTED_RE = re.compile(r"(fetch|browse|browser|scrape|crawl|download|web[_ -]?(search|page)|read[_ -]?(url|page|email|inbox|issue|comment|ticket|message)|"
+                          r"\brss\b|inbox|e-?mail|\bissues?\b|comments?\b|pull[_ -]?request|ticket|chat|slack|transcript|\burl\b)", re.I)
+EXTERNAL_RE = re.compile(r"(send|post|upload|publish|webhook|forward|share|notify|tweet|e-?mail|create[_ -]?(issue|comment|pr|pull)|http[_ -]?(post|request)|"
+                         r"fetch|request|slack)", re.I)
+LEGS = ("private_data", "untrusted_input", "external_reach")
+
+
+def tool_legs(tool: Dict[str, Any]) -> set:
+    """Which trifecta legs a tool appears to provide (heuristic). A free-text URL parameter counts as external reach."""
+    name = str(tool.get("name", ""))
+    desc = str(tool.get("description", "") or "")
+    schema = tool.get("inputSchema") or {}
+    props = schema.get("properties") if isinstance(schema, dict) else None
+    props = props if isinstance(props, dict) else {}
+    text = " ".join([name, desc] + list(props))
+    legs = set()
+    if PRIVATE_RE.search(text):
+        legs.add("private_data")
+    if UNTRUSTED_RE.search(text):
+        legs.add("untrusted_input")
+    if EXTERNAL_RE.search(name + " " + " ".join(props)) or any(URL_PARAM.search(p) for p in props):
+        legs.add("external_reach")
+    return legs
+
+
+def lethal_trifecta(tools: List[Dict[str, Any]]):
+    """One review hint when the tool set as a whole offers all three legs: private data, untrusted input, a way out.
+    Static and keyword-based: it says the combination is worth a look, not that an attack works."""
+    by_leg = {leg: [] for leg in LEGS}
+    for t in tools:
+        for leg in tool_legs(t):
+            by_leg[leg].append(str(t.get("name", "")))
+    if not all(by_leg.values()):
+        return None
+    single = sorted(set.intersection(*(set(v) for v in by_leg.values())))
+    detail = ("the tool set offers private data (" + ", ".join(by_leg["private_data"][:4]) + "), untrusted input ("
+              + ", ".join(by_leg["untrusted_input"][:4]) + ") and a way out (" + ", ".join(by_leg["external_reach"][:4])
+              + "): injected text could read the data and send it out. Keyword heuristic: confirm by hand")
+    if single:
+        detail = "one tool alone covers all three (" + ", ".join(single[:3]) + "); " + detail
+    return McpFinding("(tool set)", "lethal_trifecta", "HIGH", detail)
+
+
 @dataclass
 class McpFinding:
     tool: str
@@ -69,4 +115,7 @@ def audit_tools(tools: List[Dict[str, Any]]) -> List[McpFinding]:
                 out.append(McpFinding(names[j], "duplicate_name", "HIGH", f"same name as another tool ({names[i]}): shadowing"))
             elif a and b and SequenceMatcher(None, a, b).ratio() >= 0.88:
                 out.append(McpFinding(names[j], "lookalike_name", "MEDIUM", f"very similar to '{names[i]}': possible look-alike"))
+    tri = lethal_trifecta(tools)
+    if tri:
+        out.append(tri)
     return out

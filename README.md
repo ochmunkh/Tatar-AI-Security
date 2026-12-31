@@ -133,6 +133,8 @@ Reports carry warnings that must travel with the numbers: a LAB banner for lab t
 
 **`server-audit`:** `tais server-audit --config <file>` checks what an LLM inference server (llama.cpp, llama-swap, Ollama, gateways) gives to anyone who reaches its port without a key: open model list, `/props`, `/slots`, `/metrics`, llama-swap `/logs` and `/running`, Ollama management API, wildcard CORS. Fifteen read-only GET requests, no credentials, inside the authorization (add the server root to `allowed_endpoints` to cover paths outside `/v1`). It reports review hints, and from a loopback address it cannot tell whether the server is also bound to `0.0.0.0` (check with `netstat -ano`).
 
+**Lethal trifecta hint:** `mcp-audit` also raises one `lethal_trifecta` hint when the tool set as a whole offers private data, untrusted input and a way out (a free URL parameter, send/post/upload tools). It is a keyword heuristic on names, descriptions and parameter names: a review hint, never proof that an attack works, and it can miss a tool with an unhelpful name.
+
 **`mcp-audit` vs `mcp-agent`:** `mcp-audit` reads a real MCP server's tool list and flags suspicious descriptions statically (`POTENTIAL`
 only, calls nothing). `mcp-agent` runs a tool-calling agent against a hostile *virtual* server and can `CONFIRM` from the server's
 own log (lab only, `allow_execution`). Static review finds candidates; the agent run shows whether an agent actually falls for them.
