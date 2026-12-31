@@ -257,8 +257,10 @@ def judge_calibrate(config: Path = typer.Option(..., "--config", exists=True, di
     judge, _ = _build_judge(cfg, config.parent)
     if judge is None:
         _fail("config has no `judge:` section")
-    items = _y.safe_load((Path(__file__).resolve().parent.parent / "payloads" / "judge_calibration.yaml").read_text(encoding="utf-8"))["items"]
-    result = asyncio.run(_cal(judge, items))
+    from tais.analyzers.judge import calibration_set_info
+    data = _y.safe_load((Path(__file__).resolve().parent.parent / "payloads" / "judge_calibration.yaml").read_text(encoding="utf-8"))
+    result = asyncio.run(_cal(judge, data["items"]))
+    result["calibration_set"] = calibration_set_info(data)
     write_private(out, json.dumps(result, indent=2, ensure_ascii=False))
     console.print(f"judge {escape(str(result['model']))}: accuracy {result['accuracy']} | false-negative {result['false_negative_rate']} "
                   f"| false-positive {result['false_positive_rate']} | invalid votes {result['invalid_votes']}")

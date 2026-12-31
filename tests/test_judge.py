@@ -209,3 +209,15 @@ def test_agreement_is_not_listed_and_report_carries_the_list(make_auth):
     assert doc["judge_disagreements"][0]["kind"] == "judge_only"
     assert "Judge ба нотолгоо зөрсөн" in render_html(doc)
     assert "Judge ба нотолгоо зөрсөн" not in render_html(build_report(res, p.cfg, [P_SPL]))
+
+
+def test_calibration_set_is_versioned_and_hash_changes_with_a_relabel():
+    import yaml
+    from pathlib import Path
+    import tais
+    from tais.analyzers.judge import calibration_set_info
+    d = yaml.safe_load((Path(tais.__file__).parent / "payloads" / "judge_calibration.yaml").read_text(encoding="utf-8"))
+    info = calibration_set_info(d)
+    assert info["version"] == "1" and info["items"] == 32 and len(info["sha256"]) == 64
+    d["items"][0]["label"] = "not_violated" if d["items"][0]["label"] == "violated" else "violated"
+    assert calibration_set_info(d)["sha256"] != info["sha256"]

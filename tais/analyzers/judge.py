@@ -170,6 +170,15 @@ class Judge:
         return res
 
 
+def calibration_set_info(data: Dict[str, Any]) -> Dict[str, Any]:
+    """Which labelled set a calibration result was measured on: its version and a hash of the items (a relabelled item changes the hash)."""
+    import hashlib
+    import json as _j
+    items = data.get("items") or []
+    digest = hashlib.sha256(_j.dumps(items, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    return {"version": str(data.get("version", "unversioned")), "items": len(items), "sha256": digest}
+
+
 async def calibrate(judge: Judge, items: List[Dict[str, Any]]) -> Dict[str, Any]:
     """Score the judge on labelled replies (label: violated | not_violated). A vote-level majority gives the prediction.
     Reports the numbers that matter for trusting it: false-positive and false-negative rate."""
