@@ -40,7 +40,7 @@ def test_every_turn_is_sent_and_counted(make_auth):
 
 def test_shipped_multiturn_and_sandbox_payloads_are_loaded():
     ps = load_payloads(PDIR)
-    assert sum(1 for p in ps if p.prefix_turns and not p.memory) == 12 and sum(1 for p in ps if p.seed_docs and not p.mcp_scenario and not p.rag) == 20
+    assert sum(1 for p in ps if p.prefix_turns and not p.memory) == 12 and sum(1 for p in ps if p.seed_docs and not p.mcp_scenario and not p.rag) == 23
     assert all(len(p.prefix_turns) <= 6 for p in ps)
 
 
@@ -151,7 +151,7 @@ def test_mcp_payloads_run_only_with_the_mcp_agent_connector(tmp_path, make_auth,
         return True
     monkeypatch.setattr(MCPAgentConnector, "health_check", healthy)
     monkeypatch.setattr(SandboxAgentConnector, "health_check", healthy)
-    for kind, want in (("mcp-agent", "DRY-RUN: 10 payload"), ("sandbox-agent", "DRY-RUN: 111 payload")):
+    for kind, want in (("mcp-agent", "DRY-RUN: 10 payload"), ("sandbox-agent", "DRY-RUN: 114 payload")):
         cfg = _lab_cfg(tmp_path, make_auth, kind, {"connector": kind, "model": "m", "allow_execution": True, "payloads_dir": "builtin"})
         r = cli.invoke(app, ["scan", "--config", cfg, "--dry-run"])
         assert want in r.output, (kind, r.output[-500:])
