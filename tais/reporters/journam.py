@@ -158,3 +158,54 @@ def to_risk_register(doc: dict) -> dict:
             "_tais": {"source_run": run.get("run_id"), "tool_version": tool.get("version"), "todo": todo,
                       "rules": "L/I are a proposal from evidence status and payload impact; LIKELY/POTENTIAL are capped at ДУНД; "
                                "people, client, contract, period and owners are never invented; not a statement that untested items are safe"}}
+
+
+INTAKE_TEXT = ["client", "contractor", "contract", "method", "goal", "period", "reportVersion", "logo"]
+INTAKE_LIST = ["team", "stakeholders", "improvement"]
+INTAKE_OTHER = ["asset_conf", "asset_owner", "finding_owner", "controls"]
+
+
+def apply_intake(reg: dict, intake: dict) -> dict:
+    """Fill the fields TAIS must never invent from a small file the person wrote themselves. Unknown keys and wrong types are rejected
+    (a typo must not be silently dropped); nothing here is generated, so an empty intake changes nothing."""
+    allowed = set(INTAKE_TEXT + INTAKE_LIST + INTAKE_OTHER)
+    bad = sorted(set(intake) - allowed)
+    if bad:
+        raise ValueError(f"intake: unknown key(s) {', '.join(bad)} (allowed: {', '.join(sorted(allowed))})")
+    meta = reg["meta"]
+    for k in INTAKE_TEXT + ["asset_conf", "asset_owner", "finding_owner"]:
+        if k in intake and not isinstance(intake[k], str):
+            raise ValueError(f"intake: {k} must be text")
+    for k in INTAKE_LIST:
+        if k in intake and not (isinstance(intake[k], list) and all(isinstance(x, (str, dict)) for x in intake[k])):
+            raise ValueError(f"intake: {k} must be a list")
+    for k in INTAKE_TEXT:
+        if intake.get(k):
+            meta[k] = intake[k]
+    for k in INTAKE_LIST:
+        if intake.get(k):
+            meta[k] = intake[k]
+    if "controls" in intake:
+        c = intake["controls"]
+        if not (isinstance(c, dict) and set(c) <= {"org", "tech", "phys"} and all(isinstance(v, list) for v in c.values())):
+            raise ValueError("intake: controls must be a mapping with lists under org / tech / phys")
+        meta["controls"] = {**meta["controls"], **c}
+    for a in meta["assets"]:
+        if intake.get("asset_conf"):
+            a["conf"] = intake["asset_conf"]
+        if intake.get("asset_owner"):
+            a["owner"] = intake["asset_owner"]
+    if intake.get("finding_owner"):
+        for f in reg["findings"]:
+            f["owner"] = intake["finding_owner"]
+    todo = [k for k in REQUIRED_META_TEXT if not meta[k]] + [k for k in REQUIRED_META_LIST if not meta[k]]
+    if any(not a["conf"] for a in meta["assets"]):
+        todo.append("assets[].conf")
+    if any(not a["owner"] for a in meta["assets"]):
+        todo.append("assets[].owner")
+    if any(not f["owner"] for f in reg["findings"]):
+        todo.append("findings[].owner")
+    if not any(meta["controls"].values()):
+        todo.append("controls.org/tech/phys")
+    reg["_tais"]["todo"] = todo
+    return reg

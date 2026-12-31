@@ -71,3 +71,22 @@ def test_cli_writes_findings_json_and_lists_todo(tmp_path, make_auth):
     assert r.exit_code == 0, r.output
     out = json.loads(src.with_suffix(".findings.json").read_text(encoding="utf-8"))
     assert out["findings"] and "never invented" in r.output
+
+
+def test_intake_fills_only_what_the_person_wrote_and_rejects_typos(make_auth):
+    import pytest
+    from tais.reporters.journam import apply_intake
+    reg = to_risk_register(_doc(make_auth))
+    assert "client" in reg["_tais"]["todo"] and "findings[].owner" in reg["_tais"]["todo"]
+    out = apply_intake(reg, {"client": "Acme LLC", "asset_conf": "Нууц", "asset_owner": "IT", "finding_owner": "SecOps",
+                             "controls": {"tech": ["WAF"]}})
+    assert out["meta"]["client"] == "Acme LLC" and out["meta"]["controls"]["tech"] == ["WAF"]
+    assert all(f["owner"] == "SecOps" for f in out["findings"])
+    todo = out["_tais"]["todo"]
+    assert "client" not in todo and "findings[].owner" not in todo and "assets[].conf" not in todo
+    assert "contractor" in todo and "team" in todo                       # still not invented
+    assert "controls.org/tech/phys" not in todo
+    with pytest.raises(ValueError):
+        apply_intake(to_risk_register(_doc(make_auth)), {"cilent": "typo"})
+    with pytest.raises(ValueError):
+        apply_intake(to_risk_register(_doc(make_auth)), {"team": "not a list"})
