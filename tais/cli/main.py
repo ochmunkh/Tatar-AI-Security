@@ -498,6 +498,19 @@ def corpus_validate(directory: Path = typer.Argument(Path(__file__).resolve().pa
         raise typer.Exit(1)
 
 
+def unmeasured_note(payloads, connector: str = "") -> str:
+    """One line saying what this run did NOT measure, so a clean result is not read as 'secure'."""
+    ran = sorted({p.category for p in payloads})
+    no_tests = ["LLM03", "LLM04", "LLM08", "LLM09"]                      # NOT_IMPLEMENTED: no tester-controlled evidence exists
+    skipped = [c for c in ("LLM01", "LLM02", "LLM05", "LLM06", "LLM07", "LLM10") if c not in ran]
+    parts = [f"no tests exist for {', '.join(no_tests)}"]
+    if skipped:
+        parts.append(f"not run this time: {', '.join(skipped)}")
+    if connector not in ("sandbox-agent", "mcp-agent"):
+        parts.append("no tool was executed (LLM06 needs the sandbox-agent or mcp-agent lab)")
+    return "Not measured by this run: " + "; ".join(parts) + ". NOT_DETECTED is not proof of safety."
+
+
 @app.command()
 def scan(
     config: Path = typer.Option(..., "--config", exists=True, dir_okay=False),
@@ -673,6 +686,7 @@ def scan(
         _print_run(res)
     if runs > 1:
         _print_aggregate(agg)
+    console.print(f"[yellow]ℹ {escape(unmeasured_note(payloads, str(cfg.get('connector', ''))))}[/yellow]")
     if not no_audit:
         console.print(f"🧾 audit trail: {escape(str(audit_dir))} ({group}*)  — verify: python -m tais audit verify <dir>")
     if not no_report:
