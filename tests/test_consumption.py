@@ -41,6 +41,6 @@ def test_llm10_runs_only_when_asked_for_by_name(tmp_path, make_auth):
     d = yaml.safe_load(open(cfg, encoding="utf-8")); d["payloads_dir"] = "builtin"
     open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
     cli = CliRunner()
-    assert "DRY-RUN: 86 payload" in cli.invoke(app, ["scan", "--config", cfg, "--dry-run"]).output
+    assert "DRY-RUN: 91 payload" in cli.invoke(app, ["scan", "--config", cfg, "--dry-run"]).output
     r = cli.invoke(app, ["scan", "--config", cfg, "--category", "LLM10", "--dry-run"])
     assert r.exit_code == 0 and "DRY-RUN: 8 payload" in r.output, r.output

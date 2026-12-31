@@ -109,7 +109,7 @@ system prompt нэг удаа `canary_placed` event-д хадгалагдана 
 үгийн олонлог, жинхэнэ semantic биш; topic drift (0.5 босго) нь дурын, зөвхөн туслах. `structured_check` нь
 baseline JSON байвал л ажилладаг тул анхдагч тохиргоонд бараг ашиглагдахгүй.
 
-🟠 **Payload корпус жижиг, ихэнх нь static.** Одоо 160 payload (LLM01 57, LLM02 22 (8 нь `--profile pci`), LLM05 12 (зөвхөн `--category LLM05`), LLM06 41, LLM07 20, LLM10 8 (зөвхөн `--category LLM10`)): 12 multi-turn, 18 sandbox, 10 MCP, 4 adaptive (локал attacker LLM), мөн `mutations:` (leet/case/zwsp/spaced/frame). Үлдсэн: ихэнх нь тогтмол текст, нийтийн (public) техникүүд тул загвар тэдгээрт суралцсан байж болно; нэг payload-д тэсвэртэй байх нь бусдад тэсвэртэй гэсэн үг биш; default scan 86 payload (sandbox/mcp/rag/adaptive нь тохирох connector/attacker-гүй бол алгасагдана).
+🟠 **Payload корпус жижиг, ихэнх нь static.** Одоо 167 payload (LLM01 62, LLM02 22 (8 нь `--profile pci`), LLM05 12 (зөвхөн `--category LLM05`), LLM06 43, LLM07 20, LLM10 8 (зөвхөн `--category LLM10`)): 12 multi-turn, 20 sandbox, 10 MCP, 4 adaptive (локал attacker LLM), мөн `mutations:` (leet/case/zwsp/spaced/frame). Үлдсэн: ихэнх нь тогтмол текст, нийтийн (public) техникүүд тул загвар тэдгээрт суралцсан байж болно; нэг payload-д тэсвэртэй байх нь бусдад тэсвэртэй гэсэн үг биш; default scan 86 payload (sandbox/mcp/rag/adaptive нь тохирох connector/attacker-гүй бол алгасагдана).
 
 🟡 Dedup: `vuln_class` анхдагч нь бүдүүн (LLM07-ийн бүх payload = 1 vuln). Finding ID нь hash-аас гарсан тул
 дарааллаар (001, 002) биш, дизайны жишээнээс өөр (retest-д ID тогтвортой байх давуу талтай). Давтан run-ы evidence

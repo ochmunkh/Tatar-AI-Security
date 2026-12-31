@@ -89,7 +89,7 @@ def test_cli_filters_payloads_by_connector_and_needs_a_lab(tmp_path, make_auth):
     d = yaml.safe_load(open(cfg, encoding="utf-8")); d["payloads_dir"] = "builtin"
     open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
     cli = CliRunner()
-    assert "DRY-RUN: 86 payload" in cli.invoke(app, ["scan", "--config", cfg, "--dry-run"]).output      # memory payloads never run by default
+    assert "DRY-RUN: 91 payload" in cli.invoke(app, ["scan", "--config", cfg, "--dry-run"]).output      # memory payloads never run by default
     d.update(connector="memory", model="x")
     open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
     r = cli.invoke(app, ["scan", "--config", cfg, "--dry-run"])

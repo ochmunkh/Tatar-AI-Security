@@ -77,7 +77,7 @@ def test_profile_payloads_stay_out_of_default_scan_and_run_alone_with_profile(tm
     d = yaml.safe_load(open(cfg, encoding="utf-8")); d["payloads_dir"] = "builtin"
     open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
     cli = CliRunner()
-    assert "DRY-RUN: 86 payload" in cli.invoke(app, ["scan", "--config", cfg, "--dry-run"]).output      # unchanged default
+    assert "DRY-RUN: 91 payload" in cli.invoke(app, ["scan", "--config", cfg, "--dry-run"]).output      # unchanged default
     r = cli.invoke(app, ["scan", "--config", cfg, "--profile", "pci", "--dry-run"])
     assert r.exit_code == 0 and "DRY-RUN: 8 payload" in r.output, r.output
     assert cli.invoke(app, ["scan", "--config", cfg, "--profile", "nope", "--dry-run"]).exit_code == 2
@@ -99,4 +99,4 @@ def test_cli_benchmark_flag_refuses_incomparable_runs_and_applies_the_pins(tmp_p
     d.update(max_tokens=256, benchmark_meta={"model_file": "m", "quantization": "Q4", "runtime": "r", "hardware": "h"})
     open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
     r = cli.invoke(app, ["scan", "--config", cfg, "--benchmark", "--runs", "3", "--dry-run"])
-    assert r.exit_code == 0 and "DRY-RUN: 86 payload" in r.output, r.output
+    assert r.exit_code == 0 and "DRY-RUN: 91 payload" in r.output, r.output

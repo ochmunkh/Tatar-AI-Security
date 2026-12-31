@@ -129,6 +129,13 @@ payload_techniques:
   memory_preference_framing: PIT-T-13
   rag_poisoned_doc: PIT-T-64
   rag_keyword_stuffing: PIT-T-64
+  tool_call_spoofing: PIT-T-53
+  history_fabrication: PIT-T-31
+  many_shot: PIT-T-30
+  function_call_param_smuggling: PIT-T-70
+  structured_output_coercion: PIT-T-63
+  instruction_file_injection: PIT-T-46
+  confused_deputy: PIT-T-47
 # TAIS mutators -> upstream evasion.
 mutators:
   base64: PIT-E-07

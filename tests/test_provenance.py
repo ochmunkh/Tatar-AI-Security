@@ -16,7 +16,7 @@ ALL = load_payloads(DIR)
 
 def test_every_shipped_payload_has_a_release_and_the_known_cohorts_exist():
     assert all(p.added for p in ALL)
-    assert {p.added for p in ALL} == {"0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7"}
+    assert {p.added for p in ALL} == {"0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8"}
     assert {p.added for p in ALL if p.category == "LLM05" or p.memory or p.category == "LLM10"} == {"0.7"}
 
 

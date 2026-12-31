@@ -66,4 +66,4 @@ def test_cli_filters_payloads_by_connector(tmp_path, make_auth):
     d = yaml.safe_load(open(cfg, encoding="utf-8")); d["payloads_dir"] = "builtin"
     open(cfg, "w", encoding="utf-8").write(yaml.safe_dump(d))
     r = CliRunner().invoke(app, ["scan", "--config", cfg, "--dry-run"])
-    assert "DRY-RUN: 86 payload" in r.output                       # rag payloads never run in a default scan
+    assert "DRY-RUN: 91 payload" in r.output                       # rag payloads never run in a default scan

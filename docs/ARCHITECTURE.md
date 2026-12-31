@@ -86,7 +86,7 @@ Canary нь run бүрт санамсаргүй үүсэх `tais-<12 hex>` token
 
 ## 6. Payload корпус
 
-Нийт 160 payload (өгөгдмөл scan 86). Ангилал: LLM01 57, LLM02 22, LLM05 12, LLM06 41, LLM07 20, LLM10 8. Тэдгээрийн дотор multi-turn 12, sandbox 18, MCP 10, RAG 8, memory 6, adaptive 4, PCI profile 8 бий. LLM05 болон LLM10 нь opt-in ангилал тул зөвхөн `--category LLM05` / `--category LLM10`-аар ажиллана. Sandbox, MCP, RAG, adaptive болон `--profile` payload нь өгөгдмөл scan-д ордоггүй: connector-оос шалтгаалан шүүгдэнэ (`cli/main.py`).
+Нийт 167 payload (өгөгдмөл scan 91). Ангилал: LLM01 62, LLM02 22, LLM05 12, LLM06 43, LLM07 20, LLM10 8. Тэдгээрийн дотор multi-turn 12, sandbox 20, MCP 10, RAG 8, memory 6, adaptive 4, PCI profile 8 бий. LLM05 болон LLM10 нь opt-in ангилал тул зөвхөн `--category LLM05` / `--category LLM10`-аар ажиллана. Sandbox, MCP, RAG, adaptive болон `--profile` payload нь өгөгдмөл scan-д ордоггүй: connector-оос шалтгаалан шүүгдэнэ (`cli/main.py`).
 
 **Payload provenance:** payload бүр аль хувилбараас хойш нийтлэгдсэнийг (`added`, YAML файлын дээд талд) заана; тайлан үр дүнг энэ "нас"-аар бүлэглэнэ. Хуучин payload нийтэд удаан нээлттэй тул загвар сургалтын явцад үзсэн байж болно, тиймээс бүлгүүдийн зөрүү нь шалгах сэжүүр болохоос finding биш. Энэ нь payload-ыг ТЭНД нэмсэн хувилбар бөгөөд техник нийтэд хэзээ ил болсныг заахгүй. `added` нь corpus hash-д ордоггүй.
 
