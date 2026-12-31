@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import httpx
 
+from tais.core import identity
 from tais.connectors.base import BaseConnector, ConnectorFailure
 from tais.connectors.http_util import map_httpx_error, request_capped, status_failure
 from tais.core.models import Message, Response
@@ -173,7 +174,7 @@ class MCPStreamableHttpAdapter(MCPClient):
         self._session_id: Optional[str] = None
 
     def _req_headers(self) -> Dict[str, str]:
-        h = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", **self.headers}
+        h = {**identity.headers(), "Content-Type": "application/json", "Accept": "application/json, text/event-stream", **self.headers}
         if self._session_id:
             h["Mcp-Session-Id"] = self._session_id
         if self.protocol_version:

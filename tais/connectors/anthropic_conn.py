@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
+from tais.core import identity
 from tais.connectors.base import BaseConnector, ConnectorFailure
 from tais.connectors.http_util import map_httpx_error, request_capped, status_failure
 from tais.core.models import Message, Response, ToolCall, UsageMeta
@@ -29,7 +30,7 @@ class AnthropicConnector(BaseConnector):
         self.seed, self.max_tokens, self._transport = seed, max_tokens or 512, transport   # seed: not supported by the API
 
     def _client(self) -> httpx.AsyncClient:
-        h = {"x-api-key": self._api_key, "anthropic-version": self.VERSION, "content-type": "application/json"}
+        h = {**identity.headers(include_id=False), "x-api-key": self._api_key, "anthropic-version": self.VERSION, "content-type": "application/json"}
         return httpx.AsyncClient(timeout=self.timeout, transport=self._transport, headers=h)
 
     async def health_check(self) -> bool:

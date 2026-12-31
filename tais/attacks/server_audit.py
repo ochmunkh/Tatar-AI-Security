@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 
 import httpx
 
+from tais.core import identity
 from tais.connectors.http_util import request_capped
 from tais.connectors.pinning import PinnedTransport
 from tais.core.scope import ScopeGuard, ScopeViolation, default_resolver
@@ -57,7 +58,7 @@ async def collect(base: str, guard: ScopeGuard, *, inner: Optional[httpx.AsyncBa
     """GET each probe path once. No credentials, no redirects, bodies capped. A path outside the authorization is skipped."""
     out: Dict[str, ProbeResult] = {}
     transport = PinnedTransport(guard, inner=inner, resolver=resolver)
-    async with httpx.AsyncClient(timeout=timeout, transport=transport) as c:
+    async with httpx.AsyncClient(timeout=timeout, transport=transport, headers=identity.headers()) as c:
         for path in PROBES:
             r = ProbeResult(path)
             url = base.rstrip("/") + path

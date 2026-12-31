@@ -15,6 +15,7 @@ import yaml
 from rich.console import Console
 from rich.markup import escape
 
+from tais.core import identity
 from tais.connectors.base import BaseConnector
 from tais.analyzers.baseline_manager import BaselineError
 from tais.connectors.agent_conn import AgentConnector
@@ -273,6 +274,7 @@ def _load(config: Path):
         validate_auth(auth)
     except (AuthError, KeyError) as e:
         _fail(f"Authorization: {e}")
+    identity.set_identify(auth.target_id if cfg.get("identify") else None)
     pub = cfg.get("auth_pubkey")
     if pub:
         try:

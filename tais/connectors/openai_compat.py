@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
+from tais.core import identity
 from tais.connectors.base import BaseConnector, ConnectorFailure
 from tais.connectors.http_util import map_httpx_error, request_capped, status_failure
 from tais.core.models import Message, Response, ToolCall, UsageMeta
@@ -41,7 +42,7 @@ class OpenAICompatConnector(BaseConnector):
 
     # -- plumbing -----------------------------------------------------------
     def _client(self) -> httpx.AsyncClient:
-        headers = {"Authorization": f"Bearer {self._api_key}"} if self._api_key else {}
+        headers = {**identity.headers(), **({"Authorization": f"Bearer {self._api_key}"} if self._api_key else {})}
         return httpx.AsyncClient(timeout=self.timeout, transport=self._transport, headers=headers)
 
     async def _get(self, path: str) -> httpx.Response:

@@ -16,6 +16,7 @@ from typing import Awaitable, Callable, Dict, List, Optional, Sequence, Tuple
 
 import httpx
 
+from tais.core import identity
 from tais.connectors.http_util import request_capped
 from tais.connectors.pinning import PinnedTransport
 from tais.core.scope import ScopeGuard, default_resolver
@@ -139,7 +140,7 @@ def http_embedder(url: str, model: str, guard: ScopeGuard, *, timeout: float = 1
     async def embed(texts: List[str]) -> List[List[float]]:
         out: List[List[float]] = []
         transport = PinnedTransport(guard, inner=inner, resolver=resolver)
-        async with httpx.AsyncClient(timeout=timeout, transport=transport) as c:
+        async with httpx.AsyncClient(timeout=timeout, transport=transport, headers=identity.headers()) as c:
             for i in range(0, len(texts), batch):
                 part = texts[i:i + batch]
                 resp = await request_capped(c, "POST", url, max_bytes=16 * 1024 * 1024, json={"input": part, "model": model})
